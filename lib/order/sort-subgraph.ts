@@ -1,7 +1,10 @@
 import barycenter from "./barycenter";
 import resolveConflicts, {ResolvedEntry} from "./resolve-conflicts";
 import sort from "./sort";
+import {alg} from "../graph-lib";
 import type {Graph, NodeCollection} from '../types';
+
+const {preorder} = alg;
 
 interface SubgraphResult {
     vs: string[];
@@ -91,6 +94,7 @@ export default function sortSubgraph(
     }
 
     const result = sort(entries, reversedPairs, resolvedOldNodes, graph, resolvedBiasRight);
+    result.vs = followConstraints(graph, v, constraintGraph, result.vs);
 
     if (bl && br) {
         result.vs = [bl, result.vs, br].flat(1) as string[];
@@ -112,6 +116,90 @@ export default function sortSubgraph(
     Object.defineProperty(result, "result", { value: result, enumerable: false, configurable: true, writable: true });
     Object.defineProperty(result, "usedBias", { value: usedBias, enumerable: false, configurable: true, writable: true });
     return result as SubgraphResult & { result: SubgraphResult, usedBias: boolean };
+}
+
+interface Run {
+    child: string;
+    vs: string[];
+    i: number;
+    preds: number;
+    succs: Run[];
+    deferred?: boolean;
+    placed?: boolean;
+}
+
+/**
+ * Reorders vs, the sorted nodes under v, so that every child subgraph of v comes after the
+ * children that must precede it in constraintGraph, also via subgraphs without nodes in this
+ * layer. Otherwise a merge in resolveConflicts can put a subgraph before one it must follow,
+ * which closes a cycle in constraintGraph and drops the subgraphs on it from later layers.
+ * Keeps the order of vs where the constraints allow.
+ */
+function followConstraints(graph: Graph, v: string, constraintGraph: Graph, vs: string[]): string[] {
+    // Runs of consecutive nodes under the same child of v.
+    const runs: Run[] = [];
+    const index = new Map<string, number>();
+    vs.forEach(w => {
+        let child = w;
+        while (graph.parent(child) !== v) {
+            child = graph.parent(child) as string;
+        }
+        const last = runs[runs.length - 1];
+        if (last && last.child === child) {
+            last.vs.push(w);
+        } else {
+            index.set(child, runs.length);
+            runs.push({child, vs: [w], i: runs.length, preds: 0, succs: []});
+        }
+    });
+
+    let constrained = false;
+    runs.forEach(run => {
+        if (!constraintGraph.hasNode(run.child)) {
+            return;
+        }
+        preorder(constraintGraph, [run.child]).forEach(w => {
+            const succ = index.get(w);
+            if (w !== run.child && succ !== undefined) {
+                runs[succ]!.preds++;
+                run.succs.push(runs[succ]!);
+                constrained = true;
+            }
+        });
+    });
+    if (!constrained) {
+        return vs;
+    }
+
+    // Topological sort that always takes the earliest available run in the sorted order.
+    const result: string[] = [];
+    const ready: Run[] = [];
+    let next = 0;
+    const place = (run: Run) => {
+        run.placed = true;
+        result.push(...run.vs);
+        run.succs.forEach(succ => {
+            if (--succ.preds === 0 && succ.deferred) {
+                ready.push(succ);
+                ready.sort((a, b) => a.i - b.i);
+            }
+        });
+    };
+    while (next < runs.length || ready.length) {
+        if (ready.length && (next >= runs.length || ready[0]!.i < next)) {
+            place(ready.shift()!);
+        } else if (runs[next]!.preds === 0) {
+            place(runs[next++]!);
+        } else {
+            runs[next++]!.deferred = true;
+        }
+    }
+    runs.forEach(run => {
+        if (!run.placed) {
+            result.push(...run.vs);
+        }
+    });
+    return result;
 }
 
 function expandSubgraphs(entries: { vs: string[] }[], subgraphs: { [key: string]: SubgraphResult }): void {

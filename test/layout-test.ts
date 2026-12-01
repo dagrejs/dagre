@@ -458,6 +458,22 @@ describe("layout", () => {
 
             expect(() => layout(graph, {useDynamic: false})).not.toThrow();
         });
+
+        it("does not throw when compound clusters have inter-cluster edges that close a constraint cycle (#537)", () => {
+            const graph = new Graph({compound: true})
+                .setGraph({})
+                .setDefaultNodeLabel(() => ({width: 10, height: 10}))
+                .setDefaultEdgeLabel(() => ({}));
+            for (const [v, cluster] of "aA b cA d eB fC gD hE iC j kD lE mA nA oC pD qB rD sB".split(" ")) {
+                graph.setNode(v, {width: 10, height: 10});
+                graph.setParent(v, cluster);
+            }
+            for (const [v, w] of "bq iq om nj fg pj jb go sp nd ch bh ak ln".split(" ")) {
+                graph.setEdge(v, w);
+            }
+
+            expect(() => layout(graph)).not.toThrow();
+        });
     });
 });
 
