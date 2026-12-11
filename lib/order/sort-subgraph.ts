@@ -21,7 +21,7 @@ export default function sortSubgraph(
     constraintGraph: Graph,
     oldNodes?: NodeCollection | boolean,
     biasRight?: boolean
-): SubgraphResult & { result: SubgraphResult, usedBias: boolean } {
+): SubgraphResult {
     let resolvedOldNodes: NodeCollection = null;
     let resolvedBiasRight: boolean | undefined = biasRight;
 
@@ -45,7 +45,7 @@ export default function sortSubgraph(
     const barycenters = barycenter(graph, movable);
     barycenters.forEach(entry => {
         if (graph.children(entry.v).length) {
-            const {result: subgraphResult} = sortSubgraph(graph, entry.v, constraintGraph, resolvedOldNodes, resolvedBiasRight);
+            const subgraphResult = sortSubgraph(graph, entry.v, constraintGraph, resolvedOldNodes, resolvedBiasRight);
             subgraphs.set(entry.v, subgraphResult);
             if (Object.hasOwn(subgraphResult, "barycenter")) {
                 mergeBarycenters(entry, subgraphResult);
@@ -57,7 +57,6 @@ export default function sortSubgraph(
     expandSubgraphs(entries, subgraphs);
 
     const reversedPairs: Record<string, ResolvedEntry> = Object.create(null);
-    let usedBias = false;
     for (let i = 0; i < entries.length; i++) {
         for (let j = i + 1; j < entries.length; j++) {
             if (!entries[i] || !entries[j] || !entries[i]?.barycenter || !entries[j]?.barycenter) {
@@ -82,9 +81,6 @@ export default function sortSubgraph(
                         entries.splice(j, 1);
                         j--;
                     }
-
-                } else {
-                    usedBias = true;
                 }
             }
         }
@@ -109,9 +105,7 @@ export default function sortSubgraph(
         }
     }
 
-    Object.defineProperty(result, "result", { value: result, enumerable: false, configurable: true, writable: true });
-    Object.defineProperty(result, "usedBias", { value: usedBias, enumerable: false, configurable: true, writable: true });
-    return result as SubgraphResult & { result: SubgraphResult, usedBias: boolean };
+    return result;
 }
 
 function expandSubgraphs(entries: { vs: string[] }[], subgraphs: Map<string, SubgraphResult>): void {
