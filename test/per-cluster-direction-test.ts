@@ -247,4 +247,31 @@ describe("per-cluster direction support", () => {
         expect(g.node("start").y).toBeLessThan(g.node("c1").y);
         expect(g.node("c1").y).toBeLessThan(g.node("end").y);
     });
+
+    it("handles clusters with prototype property ids", () => {
+        const g = new Graph({multigraph: true, compound: true})
+            .setGraph({rankdir: "TB"})
+            .setDefaultEdgeLabel(() => ({}));
+
+        g.setNode("__proto__", {label: "ProtoCluster", rankdir: "LR"});
+        g.setNode("a1", {width: 40, height: 40});
+        g.setNode("a2", {width: 40, height: 40});
+        g.setParent("a1", "__proto__");
+        g.setParent("a2", "__proto__");
+        g.setEdge("a1", "a2");
+
+        g.setNode("toString", {label: "DefaultDirCluster"});
+        g.setNode("b1", {width: 40, height: 40});
+        g.setNode("b2", {width: 40, height: 40});
+        g.setParent("b1", "toString");
+        g.setParent("b2", "toString");
+        g.setEdge("b1", "b2");
+        g.setEdge("a2", "b1");
+
+        layout(g);
+
+        expect(g.node("a1").x).toBeLessThan(g.node("a2").x);
+        expect(g.node("a1").y).toBeCloseTo(g.node("a2").y, 1);
+        expect(g.node("b1").y).toBeLessThan(g.node("b2").y);
+    });
 });

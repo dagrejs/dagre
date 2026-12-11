@@ -51,4 +51,23 @@ describe("order/addSubgraphConstraints", () => {
             {v: "sg2", w: "sg3"}
         ]);
     });
+
+    it("handles prototype property subgraph ids", () => {
+        const vs = ["a", "b", "c", "d", "e"];
+        vs.forEach(v => graph.setNode(v));
+        graph.setParent("a", "constructor");
+        graph.setParent("constructor", "toString");
+        graph.setParent("b", "hasOwnProperty");
+        graph.setParent("hasOwnProperty", "toString");
+        graph.setParent("c", "valueOf");
+        graph.setParent("valueOf", "__proto__");
+        graph.setParent("d", "isPrototypeOf");
+        graph.setParent("isPrototypeOf", "__proto__");
+        addSubgraphConstraints(graph, constraintGraph, vs);
+        expect(constraintGraph.edges().sort((a, b) => a.v.localeCompare(b.v))).toEqual([
+            {v: "constructor", w: "hasOwnProperty"},
+            {v: "toString", w: "__proto__"},
+            {v: "valueOf", w: "isPrototypeOf"}
+        ]);
+    });
 });

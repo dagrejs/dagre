@@ -39,6 +39,17 @@ interface PreviousLayout {
     rawNodes: NodeCollection;
 }
 
+interface ClusterBounds {
+    minX: number;
+    minY: number;
+    maxX: number;
+    maxY: number;
+    width: number;
+    height: number;
+    offsetX: number;
+    offsetY: number;
+}
+
 // Remember layout state per input graph so unrelated callers cannot affect each other.
 const previousLayouts = new WeakMap<Graph<GraphLabel, NodeLabel, EdgeLabel>, PreviousLayout>();
 
@@ -65,7 +76,7 @@ function recursiveClusterLayout(g: Graph<GraphLabel, NodeLabel, EdgeLabel>, time
     // Find clusters (nodes with children)
     const clusterNodes: string[] = g.nodes().filter(v => g.children(v).length);
     // Map of cluster id to bounding box and offset
-    const clusterBounds: Record<string, {minX: number, minY: number, maxX: number, maxY: number, width: number, height: number, offsetX: number, offsetY: number}> = {};
+    const clusterBounds = new Map<string, ClusterBounds>();
 
     // First, recursively layout all clusters with their own rankdir
     clusterNodes.forEach(v => {
@@ -127,10 +138,10 @@ function recursiveClusterLayout(g: Graph<GraphLabel, NodeLabel, EdgeLabel>, time
             const width = maxX - minX;
             const height = maxY - minY;
             // Store bounding box and offset for this cluster
-            clusterBounds[v] = {
+            clusterBounds.set(v, {
                 minX, minY, maxX, maxY, width, height,
                 offsetX: minX, offsetY: minY
-            };
+            });
             // Save the internal layout for later
             (node as ClusterNodeLabel)._dagreClusterSubgraph = subgraph;
         }
@@ -140,7 +151,7 @@ function recursiveClusterLayout(g: Graph<GraphLabel, NodeLabel, EdgeLabel>, time
     const isolatedClusters: Array<{
         clusterId: string,
         subgraph: Graph<GraphLabel, NodeLabel, EdgeLabel>,
-        bounds: {minX: number, minY: number, maxX: number, maxY: number, width: number, height: number},
+        bounds: ClusterBounds,
         children: string[],
         removedNodes: Array<{id: string, node: NodeLabel, parent: string | undefined}>,
         removedEdges: Array<{edge: Edge, label: EdgeLabel}>,
@@ -162,7 +173,7 @@ function recursiveClusterLayout(g: Graph<GraphLabel, NodeLabel, EdgeLabel>, time
     const rawClusterMap = new Map<string, string[]>();
     clusterNodes.forEach(v => {
         const node = g.node(v);
-        if (node && node.rankdir && clusterBounds[v]) {
+        if (node && node.rankdir && clusterBounds.has(v)) {
             rawClusterMap.set(v, ((g.children(v) || []) as string[]).filter(c => c !== v));
         }
     });
@@ -213,7 +224,7 @@ function recursiveClusterLayout(g: Graph<GraphLabel, NodeLabel, EdgeLabel>, time
         const removedEdges = allSavedEdges.filter(({edge}) =>
             children.includes(edge.v) || children.includes(edge.w)
         );
-        const bounds = clusterBounds[v]!;
+        const bounds = clusterBounds.get(v)!;
         if (!node) return;
         isolatedClusters.push({
             clusterId: v,
@@ -295,7 +306,7 @@ function recursiveClusterLayout(g: Graph<GraphLabel, NodeLabel, EdgeLabel>, time
     // After parent layout, forcibly swap x/y for cluster children if needed
     clusterNodes.forEach(v => {
         const node = g.node(v);
-        const bounds = clusterBounds[v];
+        const bounds = clusterBounds.get(v);
         if (node && node.rankdir && (node as ClusterNodeLabel)._dagreClusterSubgraph && bounds) {
             const subgraph = (node as ClusterNodeLabel)._dagreClusterSubgraph as Graph<GraphLabel, NodeLabel, EdgeLabel>;
             // Find where the parent layout placed the cluster node
@@ -373,7 +384,10 @@ function runLayout(
     time("    adjustCoordinateSystem", () => coordinateSystem.adjust(g));
     time("    position", () => position(g, opts.corePath));
     time("    positionSelfEdges", () => positionSelfEdges(g));
-    const rawNodes: NodeCollection = JSON.parse(JSON.stringify((g as unknown as { _nodes: NodeCollection })._nodes));
+    const rawNodes: NodeCollection = Object.assign(
+        Object.create(null),
+        JSON.parse(JSON.stringify((g as unknown as { _nodes: NodeCollection })._nodes))
+    );
     time("    removeBorderNodes", () => removeBorderNodes(g));
     time("    normalize.undo", () => normalize.undo(g));
     time("    fixupEdgeLabelCoords", () => fixupEdgeLabelCoords(g));
@@ -781,7 +795,7 @@ function selectNumberAttrs(obj: Record<string, unknown>, attrs: string[]): unkno
 }
 
 function canonicalize(attrs: Record<string, unknown>): Record<string, unknown> {
-    const newAttrs: Record<string, unknown> = {};
+    const newAttrs: Record<string, unknown> = Object.create(null);
     if (attrs) {
         Object.entries(attrs).forEach(([k, v]) => {
             if (typeof k === "string") {

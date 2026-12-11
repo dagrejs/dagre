@@ -52,7 +52,7 @@ export interface ResolvedEntry {
  *    elements in `vs`.
  */
 export default function resolveConflicts(entries: BarycenterEntry[], constraintGraph: Graph): ResolvedEntry[] {
-    const mappedEntries: { [key: string]: MappedEntry } = {};
+    const mappedEntries = new Map<string, MappedEntry>();
     entries.forEach((entry, i) => {
         const tmp: MappedEntry = {
             indegree: 0,
@@ -65,19 +65,19 @@ export default function resolveConflicts(entries: BarycenterEntry[], constraintG
             tmp.barycenter = entry.barycenter;
             tmp.weight = entry.weight;
         }
-        mappedEntries[entry.v] = tmp;
+        mappedEntries.set(entry.v, tmp);
     });
 
     constraintGraph.edges().forEach(e => {
-        const entryV = mappedEntries[e.v];
-        const entryW = mappedEntries[e.w];
+        const entryV = mappedEntries.get(e.v);
+        const entryW = mappedEntries.get(e.w);
         if (entryV !== undefined && entryW !== undefined) {
             entryW.indegree++;
             entryV.out.push(entryW);
         }
     });
 
-    const sourceSet = Object.values(mappedEntries).filter(entry => !entry.indegree);
+    const sourceSet = Array.from(mappedEntries.values()).filter(entry => !entry.indegree);
 
     return doResolveConflicts(sourceSet);
 }

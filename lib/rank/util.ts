@@ -25,14 +25,14 @@ export {longestPath, slack};
  *    1. Each node will be assign an (unnormalized) "rank" property.
  */
 function longestPath(graph: Graph<GraphLabel, NodeLabel, EdgeLabel>): void {
-    const visited: { [key: string]: boolean } = {};
+    const visited = new Set<string>();
 
     function dfs(v: string): number {
         const label: NodeLabel = graph.node(v);
-        if (Object.hasOwn(visited, v)) {
+        if (visited.has(v)) {
             return label.rank!;
         }
-        visited[v] = true;
+        visited.add(v);
 
         const outEdges = graph.outEdges(v);
         const outEdgesMinLens: number[] = outEdges ? outEdges.map(e => {

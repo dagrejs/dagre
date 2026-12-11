@@ -22,14 +22,14 @@ export default function sort(
     graph?: Graph | null,
     biasRight?: boolean
 ): SortResult {
-    let resolvedReversedPairs: Record<string, ResolvedEntry> = {};
+    let resolvedReversedPairs: Record<string, ResolvedEntry> = Object.create(null);
     let resolvedOldNodes: NodeCollection = null;
     let resolvedGraph: Graph | null = null;
     let resolvedBiasRight: boolean | undefined = biasRight;
 
     if (typeof reversedPairs === "boolean") {
         resolvedBiasRight = reversedPairs;
-        resolvedReversedPairs = {};
+        resolvedReversedPairs = Object.create(null);
     } else if (reversedPairs) {
         resolvedReversedPairs = reversedPairs;
         resolvedOldNodes = oldNodes ?? null;

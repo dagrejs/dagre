@@ -59,5 +59,21 @@ describe("rank/util", () => {
             expect(g.node("c").rank).toBe(1);
             expect(g.node("d").rank).toBe(3);
         });
+
+        it("handles prototype property node ids without revisiting __proto__", () => {
+            g.setPath(["toString", "constructor", "__proto__", "valueOf"]);
+            g.setPath(["toString", "hasOwnProperty", "__proto__", "valueOf"]);
+
+            const outEdgesSpy = jest.spyOn(g, "outEdges");
+            longestPath(g);
+            normalizeRanks(g);
+
+            expect(g.node("toString").rank).toBe(0);
+            expect(g.node("constructor").rank).toBe(1);
+            expect(g.node("hasOwnProperty").rank).toBe(1);
+            expect(g.node("__proto__").rank).toBe(2);
+            expect(g.node("valueOf").rank).toBe(3);
+            expect(outEdgesSpy.mock.calls.filter(([v]) => v === "__proto__")).toHaveLength(1);
+        });
     });
 });

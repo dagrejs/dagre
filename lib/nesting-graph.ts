@@ -31,9 +31,9 @@ export {
  */
 function run(graph: Graph<GraphLabel, NodeLabel, EdgeLabel>): void {
     const root: string = addDummyNode(graph, "root", {}, "_root");
-    const depths: { [key: string]: number } = treeDepths(graph);
-    const depthsArr: number[] = Object.values(depths);
-    const height: number = applyWithChunking(Math.max, depthsArr) - 1; // Note: depths is an Object not an array
+    const depths: Map<string, number> = treeDepths(graph);
+    const depthsArr: number[] = Array.from(depths.values());
+    const height: number = applyWithChunking(Math.max, depthsArr) - 1;
     const nodeSep: number = 2 * height + 1;
 
     graph.graph().nestingRoot = root;
@@ -60,7 +60,7 @@ function dfs(
     nodeSep: number,
     weight: number,
     height: number,
-    depths: { [key: string]: number },
+    depths: Map<string, number>,
     v: string
 ): void {
     const children: string[] = graph.children(v);
@@ -87,7 +87,7 @@ function dfs(
         const childTop: string = childNode.borderTop ? childNode.borderTop : child;
         const childBottom: string = childNode.borderBottom ? childNode.borderBottom : child;
         const thisWeight: number = childNode.borderTop ? weight : 2 * weight;
-        const minlen: number = childTop !== childBottom ? 1 : height - (depths[v] ?? 0) + 1;
+        const minlen: number = childTop !== childBottom ? 1 : height - (depths.get(v) ?? 0) + 1;
 
         graph.setEdge(top, childTop, {
             weight: thisWeight,
@@ -103,19 +103,19 @@ function dfs(
     });
 
     if (!graph.parent(v)) {
-        graph.setEdge(root, top, {weight: 0, minlen: height + (depths[v] ?? 0)});
+        graph.setEdge(root, top, {weight: 0, minlen: height + (depths.get(v) ?? 0)});
     }
 }
 
-function treeDepths(graph: Graph<GraphLabel, NodeLabel, EdgeLabel>): { [key: string]: number } {
-    const depths: { [key: string]: number } = {};
+function treeDepths(graph: Graph<GraphLabel, NodeLabel, EdgeLabel>): Map<string, number> {
+    const depths = new Map<string, number>();
 
     function dfs(v: string, depth: number): void {
         const children: string[] = graph.children(v);
         if (children && children.length) {
             children.forEach(child => dfs(child, depth + 1));
         }
-        depths[v] = depth;
+        depths.set(v, depth);
     }
 
     graph.children(GRAPH_NODE).forEach(v => dfs(v, 1));

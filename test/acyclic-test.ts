@@ -41,6 +41,17 @@ describe("acyclic", () => {
                     expect(findCycles(g)).toEqual([]);
                 });
 
+                it("breaks cycles with prototype property node ids", () => {
+                    g.setPath(["__proto__", "toString", "constructor", "__proto__"]);
+                    acyclic.run(g);
+                    expect(findCycles(g)).toEqual([]);
+                });
+
+                it("does not stack overflow on a self-loop on __proto__", () => {
+                    g.setEdge("__proto__", "__proto__");
+                    expect(() => acyclic.run(g)).not.toThrow();
+                });
+
                 it("creates a multi-edge where necessary", () => {
                     g.setPath(["a", "b", "a"]);
                     acyclic.run(g);

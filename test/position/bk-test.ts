@@ -658,5 +658,69 @@ describe("position/bk", () => {
                 d: d
             });
         });
+
+        it("handles prototype property node ids", () => {
+            g.graph().nodesep = 10;
+            g.graph().edgesep = 10;
+            g.setNode("toString", {rank: 0, order: 0, width: 50});
+            g.setNode("constructor", {rank: 0, order: 1, width: 60});
+            g.setNode("__proto__", {rank: 1, order: 0, width: 70});
+            g.setNode("hasOwnProperty", {rank: 1, order: 1, width: 80});
+            g.setEdge("toString", "__proto__");
+            g.setEdge("constructor", "hasOwnProperty");
+
+            const pos = positionX(g);
+            for (const id of ["toString", "constructor", "__proto__", "hasOwnProperty"]) {
+                expect(Object.hasOwn(pos, id)).toBe(true);
+                expect(typeof pos[id]).toBe("number");
+                expect(Number.isFinite(pos[id])).toBe(true);
+            }
+            expect(pos["constructor"]!).toBeGreaterThan(pos["toString"]!);
+            expect(pos["hasOwnProperty"]!).toBeGreaterThan(pos["__proto__"]!);
+        });
+    });
+
+    describe("prototype property node ids in bk helpers", () => {
+        it("tracks conflicts without polluting Object.prototype", () => {
+            const originalValueOf = (Object.prototype.toString as unknown as Record<string, unknown>)["valueOf"];
+            let pollutedValue: unknown;
+            try {
+                const conflicts: { [key: string]: { [key: string]: boolean } } = {};
+                addConflict(conflicts, "toString", "valueOf");
+                addConflict(conflicts, "__proto__", "constructor");
+                pollutedValue = (Object.prototype.toString as unknown as Record<string, unknown>)["valueOf"];
+
+                expect(hasConflict(conflicts, "toString", "valueOf")).toBe(true);
+                expect(hasConflict(conflicts, "__proto__", "constructor")).toBe(true);
+                expect(hasConflict(conflicts, "toString", "call")).toBe(false);
+            } finally {
+                if (originalValueOf === undefined) {
+                    delete (Object.prototype.toString as unknown as Record<string, unknown>)["valueOf"];
+                } else {
+                    (Object.prototype.toString as unknown as Record<string, unknown>)["valueOf"] = originalValueOf;
+                }
+            }
+            expect(pollutedValue).toBe(originalValueOf);
+        });
+
+        it("aligns and compacts prototype property node ids", () => {
+            g.graph().nodesep = 10;
+            g.setNode("toString", {rank: 0, order: 0, width: 50});
+            g.setNode("__proto__", {rank: 0, order: 1, width: 50});
+            g.setNode("constructor", {rank: 1, order: 0, width: 50});
+            g.setEdge("toString", "constructor");
+
+            const layering = buildLayerMatrix(g);
+            const alignment = verticalAlignment(g, layering, {}, (v: string) => g.predecessors(v) ?? []);
+            expect(Object.hasOwn(alignment.root, "__proto__")).toBe(true);
+            expect(Object.hasOwn(alignment.align, "__proto__")).toBe(true);
+            expect(alignment.root["__proto__"]).toBe("__proto__");
+            expect(alignment.root["constructor"]).toBe("toString");
+
+            const xs = horizontalCompaction(g, layering, alignment.root, alignment.align);
+            expect(Object.hasOwn(xs, "__proto__")).toBe(true);
+            expect(Object.hasOwn(xs, "toString")).toBe(true);
+            expect(xs["__proto__"]).toBe(xs["toString"]! + 60);
+        });
     });
 });
