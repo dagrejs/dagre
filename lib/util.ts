@@ -79,7 +79,7 @@ function successorWeights(graph: Graph<GraphLabel, NodeLabel, EdgeLabel>): {
     [key: string]: { [key: string]: number }
 } {
     const weightMap: { [key: string]: number }[] = graph.nodes().map(v => {
-        const sucs: { [key: string]: number } = {};
+        const sucs: { [key: string]: number } = Object.create(null);
         const outEdges = graph.outEdges(v);
         if (outEdges) {
             outEdges.forEach(e => {
@@ -95,7 +95,7 @@ function predecessorWeights(graph: Graph<GraphLabel, NodeLabel, EdgeLabel>): {
     [key: string]: { [key: string]: number }
 } {
     const weightMap: { [key: string]: number }[] = graph.nodes().map(v => {
-        const preds: { [key: string]: number } = {};
+        const preds: { [key: string]: number } = Object.create(null);
         const inEdges = graph.inEdges(v);
         if (inEdges) {
             inEdges.forEach(e => {
@@ -346,24 +346,27 @@ function mapValues<T, R>(obj: { [key: string]: T }, funcOrProp: ((val: T, key: s
     return Object.entries(obj).reduce((acc: { [key: string]: R }, [k, v]) => {
         acc[k] = func(v, k);
         return acc;
-    }, {});
+    }, Object.create(null) as { [key: string]: R });
 }
 
 function zipObject<T>(props: string[], values: T[]): { [key: string]: T } {
     return props.reduce((acc: { [key: string]: T }, key, i) => {
         acc[key] = values[i]!;
         return acc;
-    }, {});
+    }, Object.create(null) as { [key: string]: T });
 }
 
 export const GRAPH_NODE = "\x00";
 
-function compareByOldOrder(oldNodes: NodeCollection, nodeA: NodeLabel, nodeB: NodeLabel) {
+function compareByOldOrder(oldNodes: NodeCollection, nodeA: NodeLabel, nodeB: NodeLabel): number {
     // early return 0 (equal) if any data is missing, or nodes are not edges
     if (!(oldNodes && nodeA && nodeB &&
         nodeA.dummy === "edge" && nodeB.dummy === "edge" &&
         nodeA.edgeObj && nodeB.edgeObj &&
-        oldNodes[nodeA.edgeObj.v] && oldNodes[nodeB.edgeObj.v] && oldNodes[nodeA.edgeObj.w] && oldNodes[nodeB.edgeObj.w])) {
+        Object.hasOwn(oldNodes, nodeA.edgeObj.v) && oldNodes[nodeA.edgeObj.v] &&
+        Object.hasOwn(oldNodes, nodeB.edgeObj.v) && oldNodes[nodeB.edgeObj.v] &&
+        Object.hasOwn(oldNodes, nodeA.edgeObj.w) && oldNodes[nodeA.edgeObj.w] &&
+        Object.hasOwn(oldNodes, nodeB.edgeObj.w) && oldNodes[nodeB.edgeObj.w])) {
         return 0;
     }
     // by default, we assume that we are looking in the forward direction (start -> end)

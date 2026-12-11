@@ -44,4 +44,18 @@ describe("order/initOrder", () => {
         const layering = initOrder(g);
         expect(layering).toEqual([["a"]]);
     });
+
+    it("handles prototype property node ids", () => {
+        g.setNode("toString", {rank: 0});
+        g.setNode("constructor", {rank: 1});
+        g.setNode("__proto__", {rank: 1});
+        g.setNode("hasOwnProperty", {rank: 2});
+        g.setPath(["toString", "constructor", "hasOwnProperty"]);
+        g.setPath(["toString", "__proto__", "hasOwnProperty"]);
+
+        const layering = initOrder(g);
+        expect(layering[0]).toEqual(["toString"]);
+        expect(layering[1]?.sort()).toEqual(["__proto__", "constructor"]);
+        expect(layering[2]).toEqual(["hasOwnProperty"]);
+    });
 });

@@ -143,4 +143,20 @@ describe("parentDummyChains", () => {
         expect(g.parent("d1")).toBe("sg2");
         expect(g.parent("d2")).toBe("sg1");
     });
+
+    it("handles prototype property node and subgraph ids", () => {
+        g.setParent("toString", "__proto__");
+        g.setParent("__proto__", "constructor");
+        g.setNode("constructor", {minRank: 0, maxRank: 6});
+        g.setParent("valueOf", "constructor");
+        g.setNode("__proto__", {minRank: 1, maxRank: 3});
+        g.setNode("d1", {edgeObj: {v: "toString", w: "valueOf"}, rank: 3});
+        g.setNode("d2", {rank: 4});
+        g.graph().dummyChains = ["d1"];
+        g.setPath(["toString", "d1", "d2", "valueOf"]);
+
+        parentDummyChains(g);
+        expect(g.parent("d1")).toBe("__proto__");
+        expect(g.parent("d2")).toBe("constructor");
+    });
 });

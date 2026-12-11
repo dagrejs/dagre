@@ -122,4 +122,19 @@ describe("order/sortSubgraph", () => {
             vs: ["bl2", "br2"]
         });
     });
+
+    it("handles prototype property leaf and nested subgraph ids", () => {
+        g.setNodes(["constructor", "valueOf"]);
+        g.setParent("constructor", "__proto__");
+        g.setParent("valueOf", "__proto__");
+        g.setEdge("0", "constructor");
+        g.setEdge("3", "toString");
+        ["toString", "__proto__"].forEach(v => g.setParent(v, "movable"));
+
+        expect(sortSubgraph(g, "movable", constraintGraph).vs).toEqual([
+            "constructor",
+            "valueOf",
+            "toString"
+        ]);
+    });
 });
