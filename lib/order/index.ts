@@ -105,7 +105,7 @@ function sweepLayerGraphs(layerGraphs: GraphType[], biasRight: boolean, constrai
         constraints.forEach(con => cg.setEdge(con.left, con.right));
 
         const root = (lg.graph() as { root: string }).root;
-        const {result: sorted} = sortSubgraph(lg, root, cg, oldNodes, biasRight);
+        const sorted = sortSubgraph(lg, root, cg, oldNodes, biasRight);
         sorted.vs.forEach((v, i) => lg.node(v).order = i);
         addSubgraphConstraints(lg, cg, sorted.vs);
     });
