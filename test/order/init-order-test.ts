@@ -79,4 +79,12 @@ describe("order/initOrder", () => {
         expect(layering[1]?.sort()).toEqual(["__proto__", "constructor"]);
         expect(layering[2]).toEqual(["hasOwnProperty"]);
     });
+
+    it("does not overflow the call stack on a long chain", () => {
+        const nodes = Array.from({length: 20000}, (_, i) => `n${i}`);
+        nodes.forEach((v, rank) => g.setNode(v, {rank}));
+        g.setPath(nodes);
+
+        expect(initOrder(g)).toEqual(nodes.map(v => [v]));
+    });
 });

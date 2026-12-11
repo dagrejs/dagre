@@ -47,4 +47,28 @@ describe("feasibleTree", () => {
         expect(tree.neighbors("b")?.sort()).toEqual(["a", "c"]);
         expect(tree.neighbors("c")?.sort()).toEqual(["b"]);
     });
+
+    it("adds tight edges depth first, in order", () => {
+        const g = new Graph()
+            .setNode("a", {rank: 0})
+            .setNode("b", {rank: 1})
+            .setNode("c", {rank: 1})
+            .setNode("d", {rank: 2})
+            .setPath(["a", "b", "d"], {minlen: 1})
+            .setPath(["a", "c", "d"], {minlen: 1});
+
+        const tree = feasibleTree(g);
+        expect(tree.edges()).toEqual([{v: "a", w: "b"}, {v: "b", w: "d"}, {v: "c", w: "d"}]);
+    });
+
+    it("does not overflow the call stack on a long chain", () => {
+        const nodes = Array.from({length: 20000}, (_, i) => `n${i}`);
+        const g = new Graph();
+        nodes.forEach((v, rank) => g.setNode(v, {rank}));
+        g.setPath(nodes, {minlen: 1});
+
+        const tree = feasibleTree(g);
+        expect(tree.nodes()).toEqual(nodes);
+        expect(tree.edgeCount()).toBe(nodes.length - 1);
+    });
 });

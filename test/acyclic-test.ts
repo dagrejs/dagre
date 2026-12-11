@@ -98,6 +98,43 @@ describe("acyclic", () => {
             expect(g.hasEdge("c", "d")).toBe(false);
         });
     });
+
+    describe("dfs-specific functionality", () => {
+        const nodes = Array.from({length: 20000}, (_, i) => `n${i}`);
+
+        beforeEach(() => {
+            g.setGraph({});
+        });
+
+        it("walks out-edges depth first, in order", () => {
+            g.setPath(["a", "b", "c", "b"]);
+            g.setEdge("a", "c");
+            acyclic.run(g);
+            // "c" is reached through "b" first, so "c" -> "b" is the edge that goes back.
+            expect(g.hasEdge("c", "b")).toBe(false);
+            expect(g.outEdges("b", "c")).toHaveLength(2);
+        });
+
+        it("does not overflow the call stack on a long cycle", () => {
+            g.setPath([...nodes, "n0"]);
+            acyclic.run(g);
+            expect(g.hasEdge("n19999", "n0")).toBe(false);
+            expect(g.outEdges("n0", "n19999")).toHaveLength(1);
+        });
+
+        it("does not overflow the call stack on a long chain with an old graph", () => {
+            const oldGraph = new Graph();
+            nodes.forEach((v, rank) => oldGraph.setNode(v, {rank}));
+            // "start" leads to the end of the chain, so "n19999" -> "n19998" is
+            // checked by walking the whole chain back to "n0".
+            g.setEdge("start", "n19999");
+            g.setPath(nodes);
+            g.setEdge("n19999", "n19998");
+            acyclic.run(g, oldGraph);
+            expect(g.hasEdge("n19999", "n19998")).toBe(false);
+            expect(g.outEdges("n19998", "n19999")).toHaveLength(2);
+        });
+    });
 });
 
 function stripLabel(edge: Edge & { label?: string }) {

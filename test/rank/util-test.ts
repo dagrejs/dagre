@@ -75,5 +75,13 @@ describe("rank/util", () => {
             expect(g.node("valueOf").rank).toBe(3);
             expect(outEdgesSpy.mock.calls.filter(([v]) => v === "__proto__")).toHaveLength(1);
         });
+
+        it("does not overflow the call stack on a long chain", () => {
+            const nodes = Array.from({length: 20000}, (_, i) => `n${i}`);
+            g.setPath(nodes);
+            longestPath(g);
+            normalizeRanks(g);
+            expect(nodes.map(v => g.node(v).rank)).toEqual(nodes.map((_, i) => i));
+        });
     });
 });
