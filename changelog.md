@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. This project adheres to [Semantic Versioning](https://semandtic-versioning.org/).
 
+## v3.1.5
+
+### Fixes & Improvements
+* **Prototype-Safe Node & Subgraph IDs (PR #541):** Replaced plain object dictionaries with `Map`/`Set` internally and `Object.create(null)` / `Object.hasOwn` for node-keyed records so node and cluster IDs like `toString`, `constructor`, `hasOwnProperty`, and `__proto__` work safely without crashes or prototype pollution.
+* **Consistent Sibling Tie-Breaking (PR #533, PR #542):** Kept `biasRight` fixed within each ordering sweep instead of toggling per layer, restoring consistent sibling ordering across tree depths (fixes #530), and removed unused `usedBias` tracking from `sortSubgraph`.
+* **Directed-Cluster Edge Preservation (PR #534):** Skipped adding temporary proxy edges when a direct edge already exists between a directed cluster and an outside node so the original edge and its label survive cleanup.
+* **Dynamic Layout Edge Order Lookup (PR #535):** Fixed operator precedence in `compareByOldOrder` (`(rank ?? NaN) ± 1`) so previous edge dummy nodes are looked up on the adjacent rank.
+* **Windows ESM Smoke Test (PR #532):** Used `file://` URLs in the ESM distribution smoke check so it runs cleanly on Windows.
+* **Dependency Updates:** Updated `@dagrejs/graphlib` to `4.1.0`.
+
+---
+
 ## v3.1.4
 
 ### Fixes & Improvements

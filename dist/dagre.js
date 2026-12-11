@@ -36,33 +36,33 @@ var dagre = (() => {
   var graph_lib_exports = {};
   __export(graph_lib_exports, {
     Graph: () => Graph,
-    alg: () => F
+    alg: () => v
   });
 
   // node_modules/@dagrejs/graphlib/dist/graphlib.esm.js
-  var V = Object.defineProperty;
+  var H = Object.defineProperty;
   var x = (s, e) => {
-    for (var t in e) V(s, t, { get: e[t], enumerable: true });
+    for (var t in e) H(s, t, { get: e[t], enumerable: true });
   };
   var p = class {
     constructor(e) {
       this._isDirected = true;
       this._isMultigraph = false;
       this._isCompound = false;
-      this._nodes = {};
-      this._in = {};
-      this._preds = {};
-      this._out = {};
-      this._sucs = {};
-      this._edgeObjs = {};
-      this._edgeLabels = {};
+      this._nodes = /* @__PURE__ */ Object.create(null);
+      this._in = /* @__PURE__ */ Object.create(null);
+      this._preds = /* @__PURE__ */ Object.create(null);
+      this._out = /* @__PURE__ */ Object.create(null);
+      this._sucs = /* @__PURE__ */ Object.create(null);
+      this._edgeObjs = /* @__PURE__ */ Object.create(null);
+      this._edgeLabels = /* @__PURE__ */ Object.create(null);
       this._nodeCount = 0;
       this._edgeCount = 0;
       this._defaultNodeLabelFn = () => {
       };
       this._defaultEdgeLabelFn = () => {
       };
-      e && (this._isDirected = "directed" in e ? e.directed : true, this._isMultigraph = "multigraph" in e ? e.multigraph : false, this._isCompound = "compound" in e ? e.compound : false), this._isCompound && (this._parent = {}, this._children = {}, this._children["\0"] = {});
+      e && (this._isDirected = "directed" in e ? e.directed : true, this._isMultigraph = "multigraph" in e ? e.multigraph : false, this._isCompound = "compound" in e ? e.compound : false), this._isCompound && (this._parent = /* @__PURE__ */ Object.create(null), this._children = /* @__PURE__ */ Object.create(null), this._children["\0"] = /* @__PURE__ */ Object.create(null));
     }
     isDirected() {
       return this._isDirected;
@@ -89,18 +89,19 @@ var dagre = (() => {
       return Object.keys(this._nodes);
     }
     sources() {
-      return this.nodes().filter((e) => Object.keys(this._in[e]).length === 0);
+      return this.nodes().filter((e) => this.inEdges(e).length === 0);
     }
     sinks() {
-      return this.nodes().filter((e) => Object.keys(this._out[e]).length === 0);
+      return this.nodes().filter((e) => this.outEdges(e).length === 0);
     }
     setNodes(e, t) {
-      return e.forEach((r) => {
-        t !== void 0 ? this.setNode(r, t) : this.setNode(r);
+      let i = arguments.length > 1;
+      return e.forEach((n) => {
+        i ? this.setNode(n, t) : this.setNode(n);
       }), this;
     }
     setNode(e, t) {
-      return e in this._nodes ? (arguments.length > 1 && (this._nodes[e] = t), this) : (this._nodes[e] = arguments.length > 1 ? t : this._defaultNodeLabelFn(e), this._isCompound && (this._parent[e] = "\0", this._children[e] = {}, this._children["\0"][e] = true), this._in[e] = {}, this._preds[e] = {}, this._out[e] = {}, this._sucs[e] = {}, ++this._nodeCount, this);
+      return e in this._nodes ? (arguments.length > 1 && (this._nodes[e] = t), this) : (this._nodes[e] = arguments.length > 1 ? t : this._defaultNodeLabelFn(e), this._isCompound && (this._parent[e] = "\0", this._children[e] = /* @__PURE__ */ Object.create(null), this._children["\0"][e] = true), this._in[e] = /* @__PURE__ */ Object.create(null), this._preds[e] = /* @__PURE__ */ Object.create(null), this._out[e] = /* @__PURE__ */ Object.create(null), this._sucs[e] = /* @__PURE__ */ Object.create(null), ++this._nodeCount, this);
     }
     node(e) {
       return this._nodes[e];
@@ -110,19 +111,19 @@ var dagre = (() => {
     }
     removeNode(e) {
       if (e in this._nodes) {
-        let t = (r) => this.removeEdge(this._edgeObjs[r]);
-        delete this._nodes[e], this._isCompound && (this._removeFromParentsChildList(e), delete this._parent[e], this.children(e).forEach((r) => {
-          this.setParent(r);
+        let t = (i) => this.removeEdge(this._edgeObjs[i]);
+        delete this._nodes[e], this._isCompound && (this._removeFromParentsChildList(e), delete this._parent[e], this.children(e).forEach((i) => {
+          this.setParent(i);
         }), delete this._children[e]), Object.keys(this._in[e]).forEach(t), delete this._in[e], delete this._preds[e], Object.keys(this._out[e]).forEach(t), delete this._out[e], delete this._sucs[e], --this._nodeCount;
       }
       return this;
     }
     setParent(e, t) {
       if (!this._isCompound) throw new Error("Cannot set parent in a non-compound graph");
-      if (t === void 0) t = "\0";
+      if (e += "", t === void 0) t = "\0";
       else {
         t += "";
-        for (let r = t; r !== void 0; r = this.parent(r)) if (r === e) throw new Error("Setting " + t + " as parent of " + e + " would create a cycle");
+        for (let i = t; i !== void 0; i = this.parent(i)) if (i === e) throw new Error("Setting " + t + " as parent of " + e + " would create a cycle");
         this.setNode(t);
       }
       return this.setNode(e), this._removeFromParentsChildList(e), this._parent[e] = t, this._children[t][e] = true, this;
@@ -154,28 +155,28 @@ var dagre = (() => {
     neighbors(e) {
       let t = this.predecessors(e);
       if (t) {
-        let r = new Set(t), i = this.successors(e);
-        if (i) for (let n of i) r.add(n);
-        return Array.from(r.values());
+        let i = new Set(t), n = this.successors(e);
+        if (n) for (let r of n) i.add(r);
+        return Array.from(i.values());
       }
     }
     isLeaf(e) {
-      var r;
+      var i;
       let t;
-      return this.isDirected() ? t = this.successors(e) : t = this.neighbors(e), ((r = t == null ? void 0 : t.length) != null ? r : 0) === 0;
+      return this.isDirected() ? t = this.successors(e) : t = this.neighbors(e), ((i = t == null ? void 0 : t.length) != null ? i : 0) === 0;
     }
     filterNodes(e) {
       let t = new this.constructor({ directed: this._isDirected, multigraph: this._isMultigraph, compound: this._isCompound });
-      t.setGraph(this.graph()), Object.entries(this._nodes).forEach(([n, o]) => {
-        e(n) && t.setNode(n, o);
-      }), Object.values(this._edgeObjs).forEach((n) => {
-        t.hasNode(n.v) && t.hasNode(n.w) && t.setEdge(n, this.edge(n));
+      t.setGraph(this.graph()), Object.entries(this._nodes).forEach(([r, o]) => {
+        e(r) && t.setNode(r, o);
+      }), Object.values(this._edgeObjs).forEach((r) => {
+        t.hasNode(r.v) && t.hasNode(r.w) && t.setEdge(r, this.edge(r));
       });
-      let r = {}, i = (n) => {
-        let o = this.parent(n);
-        return !o || t.hasNode(o) ? (r[n] = o, o) : o in r ? r[o] : i(o);
+      let i = /* @__PURE__ */ Object.create(null), n = (r) => {
+        let o = this.parent(r);
+        return o == null || t.hasNode(o) ? (i[r] = o, o) : o in i ? i[o] : n(o);
       };
-      return this._isCompound && t.nodes().forEach((n) => t.setParent(n, i(n))), t;
+      return this._isCompound && t.nodes().forEach((r) => t.setParent(r, n(r))), t;
     }
     setDefaultEdgeLabel(e) {
       return typeof e != "function" ? this._defaultEdgeLabelFn = () => e : this._defaultEdgeLabelFn = e, this;
@@ -187,34 +188,36 @@ var dagre = (() => {
       return Object.values(this._edgeObjs);
     }
     setPath(e, t) {
-      return e.reduce((r, i) => (t !== void 0 ? this.setEdge(r, i, t) : this.setEdge(r, i), i)), this;
+      if (e.length === 0) return this;
+      let i = arguments.length > 1;
+      return e.reduce((n, r) => (i ? this.setEdge(n, r, t) : this.setEdge(n, r), r)), this;
     }
-    setEdge(e, t, r, i) {
-      let n, o, d, h, c = false;
-      typeof e == "object" && e !== null && "v" in e ? (n = e.v, o = e.w, d = e.name, arguments.length === 2 && (h = t, c = true)) : (n = e, o = t, d = i, arguments.length > 2 && (h = r, c = true)), n = "" + n, o = "" + o, d !== void 0 && (d = "" + d);
-      let a = _(this._isDirected, n, o, d);
-      if (a in this._edgeLabels) return c && (this._edgeLabels[a] = h), this;
+    setEdge(e, t, i, n) {
+      let r, o, d, h, a = false;
+      typeof e == "object" && e !== null && "v" in e ? (r = e.v, o = e.w, d = e.name, arguments.length === 2 && (h = t, a = true)) : (r = e, o = t, d = n, arguments.length > 2 && (h = i, a = true)), r = "" + r, o = "" + o, d !== void 0 && (d = "" + d);
+      let c = _(this._isDirected, r, o, d);
+      if (c in this._edgeLabels) return a && (this._edgeLabels[c] = h), this;
       if (d !== void 0 && !this._isMultigraph) throw new Error("Cannot set a named edge when isMultigraph = false");
-      this.setNode(n), this.setNode(o), this._edgeLabels[a] = c ? h : this._defaultEdgeLabelFn(n, o, d);
-      let u = J(this._isDirected, n, o, d);
-      return n = u.v, o = u.w, Object.freeze(u), this._edgeObjs[a] = u, R(this._preds[o], n), R(this._sucs[n], o), this._in[o][a] = u, this._out[n][a] = u, this._edgeCount++, this;
+      this.setNode(r), this.setNode(o), this._edgeLabels[c] = a ? h : this._defaultEdgeLabelFn(r, o, d);
+      let u = Y(this._isDirected, r, o, d);
+      return r = u.v, o = u.w, Object.freeze(u), this._edgeObjs[c] = u, k(this._preds[o], r), k(this._sucs[r], o), this._in[o][c] = u, this._out[r][c] = u, this._edgeCount++, this;
     }
-    edge(e, t, r) {
-      let i = arguments.length === 1 ? G(this._isDirected, e) : _(this._isDirected, e, t, r);
-      return this._edgeLabels[i];
+    edge(e, t, i) {
+      let n = arguments.length === 1 ? G(this._isDirected, e) : _(this._isDirected, e, t, i);
+      return this._edgeLabels[n];
     }
-    edgeAsObj(e, t, r) {
-      let i = arguments.length === 1 ? this.edge(e) : this.edge(e, t, r);
-      return typeof i != "object" || i === null ? { label: i } : i;
+    edgeAsObj(e, t, i) {
+      let n = arguments.length === 1 ? this.edge(e) : this.edge(e, t, i);
+      return typeof n != "object" || n === null ? { label: n } : n;
     }
-    hasEdge(e, t, r) {
-      return (arguments.length === 1 ? G(this._isDirected, e) : _(this._isDirected, e, t, r)) in this._edgeLabels;
+    hasEdge(e, t, i) {
+      return (arguments.length === 1 ? G(this._isDirected, e) : _(this._isDirected, e, t, i)) in this._edgeLabels;
     }
-    removeEdge(e, t, r) {
-      let i = arguments.length === 1 ? G(this._isDirected, e) : _(this._isDirected, e, t, r), n = this._edgeObjs[i];
-      if (n) {
-        let o = n.v, d = n.w;
-        delete this._edgeLabels[i], delete this._edgeObjs[i], k(this._preds[d], o), k(this._sucs[o], d), delete this._in[d][i], delete this._out[o][i], this._edgeCount--;
+    removeEdge(e, t, i) {
+      let n = arguments.length === 1 ? G(this._isDirected, e) : _(this._isDirected, e, t, i), r = this._edgeObjs[n];
+      if (r) {
+        let o = r.v, d = r.w;
+        delete this._edgeLabels[n], delete this._edgeObjs[n], P(this._preds[d], o), P(this._sucs[o], d), delete this._in[d][n], delete this._out[o][n], this._edgeCount--;
       }
       return this;
     }
@@ -225,115 +228,114 @@ var dagre = (() => {
       return this.isDirected() ? this.filterEdges(this._out[e], e, t) : this.nodeEdges(e, t);
     }
     nodeEdges(e, t) {
-      if (e in this._nodes) return this.filterEdges({ ...this._in[e], ...this._out[e] }, e, t);
+      if (e in this._nodes) return this.filterEdges(Object.assign(/* @__PURE__ */ Object.create(null), this._in[e], this._out[e]), e, t);
     }
     _removeFromParentsChildList(e) {
       delete this._children[this._parent[e]][e];
     }
-    filterEdges(e, t, r) {
+    filterEdges(e, t, i) {
       if (!e) return;
-      let i = Object.values(e);
-      return r ? i.filter((n) => n.v === t && n.w === r || n.v === r && n.w === t) : i;
+      let n = Object.values(e);
+      return i == null ? n : n.filter((r) => r.v === t && r.w === i || r.v === i && r.w === t);
     }
   };
-  function R(s, e) {
+  function k(s, e) {
     s[e] ? s[e]++ : s[e] = 1;
   }
-  function k(s, e) {
+  function P(s, e) {
     s[e] !== void 0 && !--s[e] && delete s[e];
   }
-  function _(s, e, t, r) {
-    let i = "" + e, n = "" + t;
-    if (!s && i > n) {
-      let o = i;
-      i = n, n = o;
+  function _(s, e, t, i) {
+    let n = "" + e, r = "" + t;
+    if (!s && n > r) {
+      let o = n;
+      n = r, r = o;
     }
-    return i + "" + n + "" + (r === void 0 ? "\0" : r);
+    return n + "" + r + "" + (i === void 0 ? "\0" : i);
   }
-  function J(s, e, t, r) {
-    let i = "" + e, n = "" + t;
-    if (!s && i > n) {
-      let d = i;
-      i = n, n = d;
+  function Y(s, e, t, i) {
+    let n = "" + e, r = "" + t;
+    if (!s && n > r) {
+      let d = n;
+      n = r, r = d;
     }
-    let o = { v: i, w: n };
-    return r && (o.name = r), o;
+    let o = { v: n, w: r };
+    return i != null && (o.name = i), o;
   }
   function G(s, e) {
     return _(s, e.v, e.w, e.name);
   }
-  var v = {};
-  x(v, { read: () => K, write: () => U });
-  function U(s) {
-    let e = { options: { directed: s.isDirected(), multigraph: s.isMultigraph(), compound: s.isCompound() }, nodes: Y(s), edges: z(s) }, t = s.graph();
+  var j = {};
+  x(j, { read: () => q, write: () => K });
+  function K(s) {
+    let e = { options: { directed: s.isDirected(), multigraph: s.isMultigraph(), compound: s.isCompound() }, nodes: Q(s), edges: $(s) }, t = s.graph();
     return t !== void 0 && (e.value = structuredClone(t)), e;
   }
-  function Y(s) {
+  function Q(s) {
     return s.nodes().map((e) => {
-      let t = s.node(e), r = s.parent(e), i = { v: e };
-      return t !== void 0 && (i.value = t), r !== void 0 && (i.parent = r), i;
+      let t = s.node(e), i = s.parent(e), n = { v: e };
+      return t !== void 0 && (n.value = t), i !== void 0 && (n.parent = i), n;
     });
   }
-  function z(s) {
+  function $(s) {
     return s.edges().map((e) => {
-      let t = s.edge(e), r = { v: e.v, w: e.w };
-      return e.name !== void 0 && (r.name = e.name), t !== void 0 && (r.value = t), r;
+      let t = s.edge(e), i = { v: e.v, w: e.w };
+      return e.name !== void 0 && (i.name = e.name), t !== void 0 && (i.value = t), i;
     });
   }
-  function K(s) {
+  function q(s) {
     let e = new p(s.options);
     return s.value !== void 0 && e.setGraph(s.value), s.nodes.forEach((t) => {
-      e.setNode(t.v, t.value), t.parent && e.setParent(t.v, t.parent);
+      e.setNode(t.v, t.value), t.parent != null && e.setParent(t.v, t.parent);
     }), s.edges.forEach((t) => {
       e.setEdge({ v: t.v, w: t.w, name: t.name }, t.value);
     }), e;
   }
-  var F = {};
-  x(F, { CycleException: () => l, bellmanFord: () => y, components: () => P, dijkstra: () => E, dijkstraAll: () => I, findCycles: () => D, floydWarshall: () => O, isAcyclic: () => j, postorder: () => A, preorder: () => W, prim: () => S, shortestPaths: () => M, tarjan: () => L, topsort: () => w });
-  var Q = () => 1;
-  function y(s, e, t, r) {
-    return $(s, String(e), t || Q, r || function(i) {
-      var n;
-      return (n = s.outEdges(i)) != null ? n : [];
+  var v = {};
+  x(v, { CycleException: () => f, bellmanFord: () => m, components: () => I, dijkstra: () => E, dijkstraAll: () => R, findCycles: () => S, floydWarshall: () => A, isAcyclic: () => T, postorder: () => M, preorder: () => V, prim: () => J, shortestPaths: () => U, tarjan: () => y, topsort: () => w });
+  var B = () => 1;
+  function m(s, e, t, i) {
+    return X(s, String(e), t || B, i || function(n) {
+      var r;
+      return (r = s.outEdges(n)) != null ? r : [];
     });
   }
-  function $(s, e, t, r) {
-    let i = {}, n, o = 0, d = s.nodes(), h = function(u) {
-      let g = i[u.v], f = i[u.w];
-      if (!g || !f) return;
-      let m = t(u);
-      g.distance + m < f.distance && (i[u.w] = { distance: g.distance + m, predecessor: u.v }, n = true);
-    }, c = function() {
+  function X(s, e, t, i) {
+    let n = /* @__PURE__ */ Object.create(null), r, o = 0, d = s.nodes(), h = function(u, g) {
+      let l = u.v === g ? u.w : u.v, N = n[g], O = n[l];
+      if (!N || !O) return;
+      let F = t(u);
+      N.distance + F < O.distance && (n[l] = { distance: N.distance + F, predecessor: g }, r = true);
+    }, a = function() {
       d.forEach(function(u) {
-        r(u).forEach(function(g) {
-          let f = g.v === u ? g.v : g.w, m = f === g.v ? g.w : g.v;
-          h({ v: f, w: m });
+        i(u).forEach(function(g) {
+          h(g, u);
         });
       });
     };
     d.forEach(function(u) {
       let g = u === e ? 0 : Number.POSITIVE_INFINITY;
-      i[u] = { distance: g, predecessor: "" };
+      n[u] = { distance: g, predecessor: "" };
     });
-    let a = d.length;
-    for (let u = 1; u < a && (n = false, o++, c(), !!n); u++) ;
-    if (o === a - 1 && (n = false, c(), n)) throw new Error("The graph contains a negative weight cycle");
-    return i;
+    let c = d.length;
+    for (let u = 1; u < c && (r = false, o++, a(), !!r); u++) ;
+    if (o === c - 1 && (r = false, a(), r)) throw new Error("The graph contains a negative weight cycle");
+    return n;
   }
-  function P(s) {
-    let e = {}, t = [], r;
-    function i(n) {
+  function I(s) {
+    let e = /* @__PURE__ */ new Set(), t = [], i;
+    function n(r) {
       var o, d;
-      n in e || (e[n] = true, r.push(n), (o = s.successors(n)) == null || o.forEach(i), (d = s.predecessors(n)) == null || d.forEach(i));
+      e.has(r) || (e.add(r), i.push(r), (o = s.successors(r)) == null || o.forEach(n), (d = s.predecessors(r)) == null || d.forEach(n));
     }
-    return s.nodes().forEach(function(n) {
-      r = [], i(n), r.length && t.push(r);
+    return s.nodes().forEach(function(r) {
+      i = [], n(r), i.length && t.push(i);
     }), t;
   }
   var b = class {
     constructor() {
       this._arr = [];
-      this._keyIndices = {};
+      this._keyIndices = /* @__PURE__ */ new Map();
     }
     size() {
       return this._arr.length;
@@ -342,10 +344,10 @@ var dagre = (() => {
       return this._arr.map((e) => e.key);
     }
     has(e) {
-      return e in this._keyIndices;
+      return this._keyIndices.has(String(e));
     }
     priority(e) {
-      let t = this._keyIndices[e];
+      let t = this._keyIndices.get(String(e));
       if (t !== void 0) return this._arr[t].priority;
     }
     min() {
@@ -353,10 +355,10 @@ var dagre = (() => {
       return this._arr[0].key;
     }
     add(e, t) {
-      let r = this._keyIndices, i = String(e);
-      if (!(i in r)) {
-        let n = this._arr, o = n.length;
-        return r[i] = o, n.push({ key: i, priority: t }), this._decrease(o), true;
+      let i = this._keyIndices, n = String(e);
+      if (!i.has(n)) {
+        let r = this._arr, o = r.length;
+        return i.set(n, o), r.push({ key: n, priority: t }), this._decrease(o), true;
       }
       return false;
     }
@@ -364,226 +366,265 @@ var dagre = (() => {
       if (this.size() === 0) throw new Error("Queue underflow");
       this._swap(0, this._arr.length - 1);
       let e = this._arr.pop();
-      return delete this._keyIndices[e.key], this._heapify(0), e.key;
+      return this._keyIndices.delete(e.key), this._heapify(0), e.key;
     }
     decrease(e, t) {
-      let r = this._keyIndices[e];
-      if (r === void 0) throw new Error(`Key not found: ${e}`);
-      let i = this._arr[r].priority;
-      if (t > i) throw new Error(`New priority is greater than current priority. Key: ${e} Old: ${i} New: ${t}`);
-      this._arr[r].priority = t, this._decrease(r);
+      let i = this._keyIndices.get(String(e));
+      if (i === void 0) throw new Error(`Key not found: ${e}`);
+      let n = this._arr[i].priority;
+      if (t > n) throw new Error(`New priority is greater than current priority. Key: ${e} Old: ${n} New: ${t}`);
+      this._arr[i].priority = t, this._decrease(i);
     }
     _heapify(e) {
-      let t = this._arr, r = 2 * e, i = r + 1, n = e;
-      r < t.length && (n = t[r].priority < t[n].priority ? r : n, i < t.length && (n = t[i].priority < t[n].priority ? i : n), n !== e && (this._swap(e, n), this._heapify(n)));
+      let t = this._arr, i = 2 * e, n = i + 1, r = e;
+      i < t.length && (r = t[i].priority < t[r].priority ? i : r, n < t.length && (r = t[n].priority < t[r].priority ? n : r), r !== e && (this._swap(e, r), this._heapify(r)));
     }
     _decrease(e) {
-      let t = this._arr, r = t[e].priority, i;
-      for (; e !== 0 && (i = e >> 1, !(t[i].priority < r)); ) this._swap(e, i), e = i;
+      let t = this._arr, i = t[e].priority, n;
+      for (; e !== 0 && (n = e >> 1, !(t[n].priority < i)); ) this._swap(e, n), e = n;
     }
     _swap(e, t) {
-      let r = this._arr, i = this._keyIndices, n = r[e], o = r[t];
-      r[e] = o, r[t] = n, i[o.key] = e, i[n.key] = t;
+      let i = this._arr, n = this._keyIndices, r = i[e], o = i[t];
+      i[e] = o, i[t] = r, n.set(o.key, e), n.set(r.key, t);
     }
   };
-  var q = () => 1;
-  function E(s, e, t, r) {
-    let i = function(n) {
+  var Z = () => 1;
+  function E(s, e, t, i) {
+    let n = function(r) {
       var o;
-      return (o = s.outEdges(n)) != null ? o : [];
+      return (o = s.outEdges(r)) != null ? o : [];
     };
-    return B(s, String(e), t || q, r || i);
+    return ee(s, String(e), t || Z, i || n);
   }
-  function B(s, e, t, r) {
-    let i = {}, n = new b(), o, d, h = function(c) {
-      let a = c.v !== o ? c.v : c.w, u = i[a];
+  function ee(s, e, t, i) {
+    let n = /* @__PURE__ */ Object.create(null), r = new b(), o, d, h = function(a) {
+      let c = a.v !== o ? a.v : a.w, u = n[c];
       if (!u) return;
-      let g = t(c), f = d.distance + g;
-      if (g < 0) throw new Error("dijkstra does not allow negative edge weights. Bad edge: " + c + " Weight: " + g);
-      f < u.distance && (u.distance = f, u.predecessor = o, n.decrease(a, f));
+      let g = t(a), l = d.distance + g;
+      if (g < 0) throw new Error("dijkstra does not allow negative edge weights. Bad edge: " + a + " Weight: " + g);
+      l < u.distance && (u.distance = l, u.predecessor = o, r.decrease(c, l));
     };
-    for (s.nodes().forEach(function(c) {
-      let a = c === e ? 0 : Number.POSITIVE_INFINITY;
-      i[c] = { distance: a, predecessor: "" }, n.add(c, a);
-    }); n.size() > 0; ) {
-      o = n.removeMin();
-      let c = i[o];
-      if (!c || c.distance === Number.POSITIVE_INFINITY) break;
-      d = c, r(o).forEach(h);
+    for (s.nodes().forEach(function(a) {
+      let c = a === e ? 0 : Number.POSITIVE_INFINITY;
+      n[a] = { distance: c, predecessor: "" }, r.add(a, c);
+    }); r.size() > 0; ) {
+      o = r.removeMin();
+      let a = n[o];
+      if (!a || a.distance === Number.POSITIVE_INFINITY) break;
+      d = a, i(o).forEach(h);
     }
-    return i;
+    return n;
   }
-  function I(s, e, t) {
-    return s.nodes().reduce(function(r, i) {
-      return r[i] = E(s, i, e, t), r;
-    }, {});
+  function R(s, e, t) {
+    return s.nodes().reduce(function(i, n) {
+      return i[n] = E(s, n, e, t), i;
+    }, /* @__PURE__ */ Object.create(null));
   }
-  function L(s) {
-    let e = 0, t = [], r = {}, i = [];
-    function n(o) {
-      var h;
-      let d = r[o] = { onStack: true, lowlink: e, index: e++ };
-      if (t.push(o), (h = s.successors(o)) == null || h.forEach(function(c) {
-        if (c in r) {
-          let a = r[c];
-          a != null && a.onStack && (d.lowlink = Math.min(d.lowlink, a.index));
-        } else {
-          n(c);
-          let a = r[c];
-          a && (d.lowlink = Math.min(d.lowlink, a.lowlink));
-        }
-      }), d.lowlink === d.index) {
-        let c = [], a;
-        do {
-          a = t.pop();
-          let u = r[a];
-          u && (u.onStack = false), c.push(a);
-        } while (o !== a);
-        i.push(c);
-      }
-    }
-    return s.nodes().forEach(function(o) {
-      o in r || n(o);
-    }), i;
+  function y(s) {
+    return C(s, (e, t) => {
+      var i;
+      (i = s.successors(t)) == null || i.forEach((n) => e(n));
+    });
   }
   function D(s) {
-    return L(s).filter(function(e) {
-      var r;
-      let t = e[0];
-      return t ? e.length > 1 || e.length === 1 && ((r = s.outEdges(t, t)) != null ? r : []).length > 0 : false;
-    });
-  }
-  var X = () => 1;
-  function O(s, e, t) {
-    return Z(s, e || X, t || function(r) {
-      var i;
-      return (i = s.outEdges(r)) != null ? i : [];
-    });
-  }
-  function Z(s, e, t) {
-    let r = {}, i = s.nodes();
-    return i.forEach(function(n) {
-      let o = {};
-      r[n] = o, o[n] = { distance: 0, predecessor: "" }, i.forEach(function(d) {
-        n !== d && (o[d] = { distance: Number.POSITIVE_INFINITY, predecessor: "" });
-      }), t(n).forEach(function(d) {
-        let h = d.v === n ? d.w : d.v, c = e(d);
-        o[h] = { distance: c, predecessor: n };
+    return C(s, (e, t, i) => {
+      var n;
+      (n = s.nodeEdges(t)) == null || n.forEach((r) => {
+        r !== i && e(r.v === t ? r.w : r.v, r);
       });
-    }), i.forEach(function(n) {
-      let o = r[n];
-      o && i.forEach(function(d) {
-        let h = r[d];
-        h && i.forEach(function(c) {
-          let a = h[n], u = o[c], g = h[c];
-          if (a && u && g) {
-            let f = a.distance + u.distance;
-            f < g.distance && (g.distance = f, g.predecessor = u.predecessor);
+    });
+  }
+  function C(s, e) {
+    let t = 0, i = [], n = /* @__PURE__ */ new Map(), r = [];
+    function o(d, h) {
+      let a = { onStack: true, lowlink: t, index: t++ };
+      if (n.set(d, a), i.push(d), e((c, u) => {
+        if (n.has(c)) {
+          let g = n.get(c);
+          g != null && g.onStack && (a.lowlink = Math.min(a.lowlink, g.index));
+        } else {
+          o(c, u);
+          let g = n.get(c);
+          g && (a.lowlink = Math.min(a.lowlink, g.lowlink));
+        }
+      }, d, h), a.lowlink === a.index) {
+        let c = [], u;
+        do {
+          u = i.pop();
+          let g = n.get(u);
+          g && (g.onStack = false), c.push(u);
+        } while (d !== u);
+        r.push(c);
+      }
+    }
+    return s.nodes().forEach(function(d) {
+      n.has(d) || o(d);
+    }), r;
+  }
+  function S(s) {
+    let e;
+    return s.isDirected() ? e = y(s) : e = D(s), e.filter(function(t) {
+      var n;
+      let i = t[0];
+      return i ? t.length > 1 || t.length === 1 && ((n = s.outEdges(i, i)) != null ? n : []).length > 0 : false;
+    });
+  }
+  var te = () => 1;
+  function A(s, e, t) {
+    return re(s, e || te, t || function(i) {
+      var n;
+      return (n = s.outEdges(i)) != null ? n : [];
+    });
+  }
+  function re(s, e, t) {
+    let i = /* @__PURE__ */ Object.create(null), n = s.nodes();
+    return n.forEach(function(r) {
+      let o = /* @__PURE__ */ Object.create(null);
+      i[r] = o, o[r] = { distance: 0, predecessor: "" }, n.forEach(function(d) {
+        r !== d && (o[d] = { distance: Number.POSITIVE_INFINITY, predecessor: "" });
+      }), t(r).forEach(function(d) {
+        let h = d.v === r ? d.w : d.v, a = e(d), c = o[h];
+        (!c || a < c.distance) && (o[h] = { distance: a, predecessor: r });
+      });
+    }), n.forEach(function(r) {
+      let o = i[r];
+      o && n.forEach(function(d) {
+        let h = i[d];
+        h && n.forEach(function(a) {
+          let c = h[r], u = o[a], g = h[a];
+          if (c && u && g) {
+            let l = c.distance + u.distance;
+            l < g.distance && (g.distance = l, g.predecessor = u.predecessor);
           }
         });
       });
-    }), r;
+    }), i;
   }
-  var l = class extends Error {
+  var f = class extends Error {
     constructor(e) {
       super(e), this.name = "CycleException";
     }
   };
   function w(s) {
-    let e = {}, t = {}, r = [];
-    function i(n) {
+    let e = /* @__PURE__ */ new Set(), t = /* @__PURE__ */ new Set(), i = [];
+    function n(r) {
       var o;
-      if (n in t) throw new l();
-      n in e || (t[n] = true, e[n] = true, (o = s.predecessors(n)) == null || o.forEach(i), delete t[n], r.push(n));
+      if (t.has(r)) throw new f();
+      e.has(r) || (t.add(r), e.add(r), (o = s.predecessors(r)) == null || o.forEach(n), t.delete(r), i.push(r));
     }
-    if (s.sinks().forEach(i), Object.keys(e).length !== s.nodeCount()) throw new l();
-    return r;
+    if (s.sinks().forEach(n), e.size !== s.nodeCount()) throw new f();
+    return i;
   }
-  function j(s) {
-    try {
-      w(s);
-    } catch (e) {
-      if (e instanceof l) return false;
-      throw e;
+  function T(s) {
+    if (s.isDirected()) {
+      try {
+        w(s);
+      } catch (e) {
+        if (e instanceof f) return false;
+        throw e;
+      }
+      return true;
     }
+    return ne(s);
+  }
+  function ne(s) {
+    let e = /* @__PURE__ */ new Set();
+    function t(i, n) {
+      var r;
+      e.add(i);
+      for (let o of (r = s.nodeEdges(i)) != null ? r : []) {
+        if (o === n) continue;
+        let d = o.v === i ? o.w : o.v;
+        if (e.has(d) || t(d, o)) return true;
+      }
+      return false;
+    }
+    for (let i of s.nodes()) if (!e.has(i) && t(i)) return false;
     return true;
   }
-  function C(s, e, t, r, i) {
+  function W(s, e, t, i, n) {
     Array.isArray(e) || (e = [e]);
-    let n = ((d) => {
+    let r = ((d) => {
       var h;
       return (h = s.isDirected() ? s.successors(d) : s.neighbors(d)) != null ? h : [];
-    }), o = {};
+    }), o = /* @__PURE__ */ new Set();
     return e.forEach(function(d) {
       if (!s.hasNode(d)) throw new Error("Graph does not have node: " + d);
-      i = T(s, d, t === "post", o, n, r, i);
-    }), i;
+      n = ie(d, t === "post", o, r, i, n);
+    }), n;
   }
-  function T(s, e, t, r, i, n, o) {
-    return e in r || (r[e] = true, t || (o = n(o, e)), i(e).forEach(function(d) {
-      o = T(s, d, t, r, i, n, o);
-    }), t && (o = n(o, e))), o;
+  function ie(s, e, t, i, n, r) {
+    if (t.has(s)) return r;
+    let o = [], d = (h) => {
+      t.add(h), e || (r = n(r, h)), o.push({ node: h, neighbors: i(h), next: 0 });
+    };
+    for (d(s); o.length > 0; ) {
+      let h = o[o.length - 1];
+      if (h.next < h.neighbors.length) {
+        let a = h.neighbors[h.next++];
+        t.has(a) || d(a);
+      } else o.pop(), e && (r = n(r, h.node));
+    }
+    return r;
   }
-  function N(s, e, t) {
-    return C(s, e, t, function(r, i) {
-      return r.push(i), r;
+  function L(s, e, t) {
+    return W(s, e, t, function(i, n) {
+      return i.push(n), i;
     }, []);
   }
-  function A(s, e) {
-    return N(s, e, "post");
+  function M(s, e) {
+    return L(s, e, "post");
   }
-  function W(s, e) {
-    return N(s, e, "pre");
+  function V(s, e) {
+    return L(s, e, "pre");
   }
-  function S(s, e) {
-    var c;
-    let t = new p(), r = {}, i = new b(), n;
-    function o(a) {
-      let u = a.v === n ? a.w : a.v, g = i.priority(u);
+  function J(s, e) {
+    var a;
+    let t = new p({ directed: false }), i = /* @__PURE__ */ new Map(), n = new b(), r;
+    function o(c) {
+      let u = c.v === r ? c.w : c.v, g = n.priority(u);
       if (g !== void 0) {
-        let f = e(a);
-        f < g && (r[u] = n, i.decrease(u, f));
+        let l = e(c);
+        l < g && (i.set(u, r), n.decrease(u, l));
       }
     }
     if (s.nodeCount() === 0) return t;
-    s.nodes().forEach(function(a) {
-      i.add(a, Number.POSITIVE_INFINITY), t.setNode(a);
+    s.nodes().forEach(function(c) {
+      n.add(c, Number.POSITIVE_INFINITY), t.setNode(c);
     });
     let d = s.nodes()[0];
-    d !== void 0 && i.decrease(d, 0);
+    d !== void 0 && n.decrease(d, 0);
     let h = false;
-    for (; i.size() > 0; ) {
-      if (n = i.removeMin(), n in r) t.setEdge(n, r[n]);
+    for (; n.size() > 0; ) {
+      if (r = n.removeMin(), i.has(r)) t.setEdge(r, i.get(r));
       else {
         if (h) throw new Error("Input graph is not connected: " + s);
         h = true;
       }
-      (c = s.nodeEdges(n)) == null || c.forEach(o);
+      (a = s.nodeEdges(r)) == null || a.forEach(o);
     }
     return t;
   }
-  function M(s, e, t, r) {
-    return ee(s, e, t, r != null ? r : ((i) => {
-      var n;
-      return (n = s.outEdges(i)) != null ? n : [];
+  function U(s, e, t, i) {
+    return se(s, e, t, i != null ? i : ((n) => {
+      var r;
+      return (r = s.outEdges(n)) != null ? r : [];
     }));
   }
-  function ee(s, e, t, r) {
-    if (t === void 0) return E(s, e, t, r);
-    let i = false, n = s.nodes();
-    for (let o = 0; o < n.length; o++) {
-      let d = n[o];
+  function se(s, e, t, i) {
+    if (t === void 0) return E(s, e, t, i);
+    let n = false, r = s.nodes();
+    for (let o = 0; o < r.length; o++) {
+      let d = r[o];
       if (d === void 0) continue;
-      let h = r(d);
-      for (let c = 0; c < h.length; c++) {
-        let a = h[c];
-        if (!a) continue;
-        let u = a.v === d ? a.v : a.w, g = u === a.v ? a.w : a.v;
-        t({ v: u, w: g }) < 0 && (i = true);
+      let h = i(d);
+      for (let a = 0; a < h.length; a++) {
+        let c = h[a];
+        c && t(c) < 0 && (n = true);
       }
-      if (i) return y(s, e, t, r);
+      if (n) return m(s, e, t, i);
     }
-    return E(s, e, t, r);
+    return E(s, e, t, i);
   }
 
   // lib/graph-lib.ts
@@ -801,25 +842,19 @@ var dagre = (() => {
     return Object.entries(obj).reduce((acc, [k2, v2]) => {
       acc[k2] = func(v2, k2);
       return acc;
-    }, {});
-  }
-  function zipObject(props, values) {
-    return props.reduce((acc, key, i) => {
-      acc[key] = values[i];
-      return acc;
-    }, {});
+    }, /* @__PURE__ */ Object.create(null));
   }
   var GRAPH_NODE = "\0";
   function compareByOldOrder(oldNodes, nodeA, nodeB) {
     var _a, _b, _c, _d, _e, _f;
-    if (!(oldNodes && nodeA && nodeB && nodeA.dummy === "edge" && nodeB.dummy === "edge" && nodeA.edgeObj && nodeB.edgeObj && oldNodes[nodeA.edgeObj.v] && oldNodes[nodeB.edgeObj.v] && oldNodes[nodeA.edgeObj.w] && oldNodes[nodeB.edgeObj.w])) {
+    if (!(oldNodes && nodeA && nodeB && nodeA.dummy === "edge" && nodeB.dummy === "edge" && nodeA.edgeObj && nodeB.edgeObj && Object.hasOwn(oldNodes, nodeA.edgeObj.v) && oldNodes[nodeA.edgeObj.v] && Object.hasOwn(oldNodes, nodeB.edgeObj.v) && oldNodes[nodeB.edgeObj.v] && Object.hasOwn(oldNodes, nodeA.edgeObj.w) && oldNodes[nodeA.edgeObj.w] && Object.hasOwn(oldNodes, nodeB.edgeObj.w) && oldNodes[nodeB.edgeObj.w])) {
       return 0;
     }
     let isForward = true;
     if (nodeA.edgeObj.w === nodeB.edgeObj.w) {
       isForward = false;
     }
-    const targetRank = isForward ? (_b = (_a = oldNodes[nodeA.edgeObj.v]) == null ? void 0 : _a.rank) != null ? _b : NaN + 1 : (_d = (_c = oldNodes[nodeA.edgeObj.w]) == null ? void 0 : _c.rank) != null ? _d : NaN - 1;
+    const targetRank = isForward ? ((_b = (_a = oldNodes[nodeA.edgeObj.v]) == null ? void 0 : _a.rank) != null ? _b : NaN) + 1 : ((_d = (_c = oldNodes[nodeA.edgeObj.w]) == null ? void 0 : _c.rank) != null ? _d : NaN) - 1;
     const oldA = Object.entries(oldNodes).find((n) => {
       var _a2, _b2;
       return ((_a2 = n[1].edgeObj) == null ? void 0 : _a2.v) === nodeA.edgeObj.v && ((_b2 = n[1].edgeObj) == null ? void 0 : _b2.w) === nodeA.edgeObj.w && n[1].rank === targetRank;
@@ -837,7 +872,7 @@ var dagre = (() => {
   }
 
   // lib/version.ts
-  var version = "3.1.4";
+  var version = "3.1.5";
 
   // lib/data/list.ts
   var List = class {
@@ -1008,39 +1043,39 @@ var dagre = (() => {
   }
   function dfsFAS(graph, oldGraph) {
     const fas = [];
-    const stack = {};
-    const visited = {};
+    const stack = /* @__PURE__ */ new Set();
+    const visited = /* @__PURE__ */ new Set();
     function dfs2(v2) {
-      if (Object.hasOwn(visited, v2)) {
+      if (visited.has(v2)) {
         return;
       }
-      visited[v2] = true;
-      stack[v2] = true;
+      visited.add(v2);
+      stack.add(v2);
       graph.outEdges(v2).forEach((e) => {
-        if (Object.hasOwn(stack, e.w)) {
+        if (stack.has(e.w)) {
           fas.push(e);
         } else {
           dfs2(e.w);
         }
       });
-      delete stack[v2];
+      stack.delete(v2);
     }
     function dfsDynamic(v2) {
       var _a;
-      if (Object.hasOwn(visited, v2)) {
+      if (visited.has(v2)) {
         return;
       }
-      visited[v2] = true;
-      stack[v2] = true;
+      visited.add(v2);
+      stack.add(v2);
       (_a = graph.outEdges(v2)) == null ? void 0 : _a.forEach((e) => {
         var _a2, _b;
-        if (Object.hasOwn(stack, e.w) || ((_a2 = oldGraph.node(v2)) == null ? void 0 : _a2.rank) > ((_b = oldGraph.node(e.w)) == null ? void 0 : _b.rank) && isReachedFromStartWithoutEdge(graph, e.w, e)) {
+        if (stack.has(e.w) || ((_a2 = oldGraph.node(v2)) == null ? void 0 : _a2.rank) > ((_b = oldGraph.node(e.w)) == null ? void 0 : _b.rank) && isReachedFromStartWithoutEdge(graph, e.w, e)) {
           fas.push(e);
         } else {
           dfsDynamic(e.w);
         }
       });
-      delete stack[v2];
+      stack.delete(v2);
     }
     let dfsFn = dfs2;
     if (oldGraph && typeof oldGraph.node === "function") {
@@ -1148,13 +1183,13 @@ var dagre = (() => {
 
   // lib/rank/util.ts
   function longestPath(graph) {
-    const visited = {};
+    const visited = /* @__PURE__ */ new Set();
     function dfs2(v2) {
       const label = graph.node(v2);
-      if (Object.hasOwn(visited, v2)) {
+      if (visited.has(v2)) {
         return label.rank;
       }
-      visited[v2] = true;
+      visited.add(v2);
       const outEdges = graph.outEdges(v2);
       const outEdgesMinLens = outEdges ? outEdges.map((e) => {
         if (e == null) {
@@ -1231,7 +1266,7 @@ var dagre = (() => {
   }
 
   // lib/rank/network-simplex.ts
-  var { preorder, postorder } = F;
+  var { preorder, postorder } = v;
   var network_simplex_default = networkSimplex;
   networkSimplex.initLowLimValues = initLowLimValues;
   networkSimplex.initCutValues = initCutValues;
@@ -1246,10 +1281,10 @@ var dagre = (() => {
     initLowLimValues(t);
     initCutValues(t, graph);
     let e;
-    let f;
+    let f2;
     while (e = leaveEdge(t)) {
-      f = enterEdge(t, graph, e);
-      exchangeEdges(t, graph, e, f);
+      f2 = enterEdge(t, graph, e);
+      exchangeEdges(t, graph, e, f2);
     }
   }
   function initCutValues(tree, graph) {
@@ -1302,16 +1337,16 @@ var dagre = (() => {
     if (arguments.length < 2) {
       root = tree.nodes()[0];
     }
-    dfsAssignLowLim(tree, {}, 1, root);
+    dfsAssignLowLim(tree, /* @__PURE__ */ new Set(), 1, root);
   }
   function dfsAssignLowLim(tree, visited, nextLim, v2, parent) {
     const low = nextLim;
     const label = tree.node(v2);
-    visited[v2] = true;
+    visited.add(v2);
     const neighbors = tree.neighbors(v2);
     if (neighbors) {
       neighbors.forEach((w2) => {
-        if (!Object.hasOwn(visited, w2)) {
+        if (!visited.has(w2)) {
           nextLim = dfsAssignLowLim(tree, visited, nextLim, w2, v2);
         }
       });
@@ -1356,11 +1391,11 @@ var dagre = (() => {
       return acc;
     });
   }
-  function exchangeEdges(t, g, e, f) {
+  function exchangeEdges(t, g, e, f2) {
     const v2 = e.v;
     const w2 = e.w;
     t.removeEdge(v2, w2);
-    t.setEdge(f.v, f.w, {});
+    t.setEdge(f2.v, f2.w, {});
     initLowLimValues(t);
     initCutValues(t, g);
     updateRanks(t, g);
@@ -1463,14 +1498,14 @@ var dagre = (() => {
   function findPath(graph, postorderNums, v2, w2) {
     const vPath = [];
     const wPath = [];
-    const low = Math.min(postorderNums[v2].low, postorderNums[w2].low);
-    const lim = Math.max(postorderNums[v2].lim, postorderNums[w2].lim);
+    const low = Math.min(postorderNums.get(v2).low, postorderNums.get(w2).low);
+    const lim = Math.max(postorderNums.get(v2).lim, postorderNums.get(w2).lim);
     let parent;
     parent = v2;
     do {
       parent = graph.parent(parent);
       vPath.push(parent);
-    } while (parent && (postorderNums[parent].low > low || lim > postorderNums[parent].lim));
+    } while (parent && (postorderNums.get(parent).low > low || lim > postorderNums.get(parent).lim));
     const lca = parent;
     let wParent = w2;
     while ((wParent = graph.parent(wParent)) !== lca) {
@@ -1479,12 +1514,12 @@ var dagre = (() => {
     return { path: vPath.concat(wPath.reverse()), lca };
   }
   function postorder2(graph) {
-    const result = {};
+    const result = /* @__PURE__ */ new Map();
     let lim = 0;
     function dfs2(v2) {
       const low = lim;
       graph.children(v2).forEach(dfs2);
-      result[v2] = { low, lim: lim++ };
+      result.set(v2, { low, lim: lim++ });
     }
     graph.children(GRAPH_NODE).forEach(dfs2);
     return result;
@@ -1494,7 +1529,7 @@ var dagre = (() => {
   function run3(graph) {
     const root = addDummyNode(graph, "root", {}, "_root");
     const depths = treeDepths(graph);
-    const depthsArr = Object.values(depths);
+    const depthsArr = Array.from(depths.values());
     const height = applyWithChunking(Math.max, depthsArr) - 1;
     const nodeSep = 2 * height + 1;
     graph.graph().nestingRoot = root;
@@ -1528,7 +1563,7 @@ var dagre = (() => {
       const childTop = childNode.borderTop ? childNode.borderTop : child;
       const childBottom = childNode.borderBottom ? childNode.borderBottom : child;
       const thisWeight = childNode.borderTop ? weight : 2 * weight;
-      const minlen = childTop !== childBottom ? 1 : height - ((_a2 = depths[v2]) != null ? _a2 : 0) + 1;
+      const minlen = childTop !== childBottom ? 1 : height - ((_a2 = depths.get(v2)) != null ? _a2 : 0) + 1;
       graph.setEdge(top, childTop, {
         weight: thisWeight,
         minlen,
@@ -1541,17 +1576,17 @@ var dagre = (() => {
       });
     });
     if (!graph.parent(v2)) {
-      graph.setEdge(root, top, { weight: 0, minlen: height + ((_a = depths[v2]) != null ? _a : 0) });
+      graph.setEdge(root, top, { weight: 0, minlen: height + ((_a = depths.get(v2)) != null ? _a : 0) });
     }
   }
   function treeDepths(graph) {
-    const depths = {};
+    const depths = /* @__PURE__ */ new Map();
     function dfs2(v2, depth) {
       const children = graph.children(v2);
       if (children && children.length) {
         children.forEach((child) => dfs2(child, depth + 1));
       }
-      depths[v2] = depth;
+      depths.set(v2, depth);
     }
     graph.children(GRAPH_NODE).forEach((v2) => dfs2(v2, 1));
     return depths;
@@ -1663,14 +1698,14 @@ var dagre = (() => {
 
   // lib/order/init-order.ts
   function initOrder(graph, oldNodes = null) {
-    const visited = {};
+    const visited = /* @__PURE__ */ new Set();
     const simpleNodes = graph.nodes().filter((v2) => !graph.children(v2).length);
     const simpleNodesRanks = simpleNodes.map((v2) => graph.node(v2).rank);
     const maxRank2 = applyWithChunking(Math.max, simpleNodesRanks);
     const layers = range(maxRank2 + 1).map(() => []);
     function dfs2(v2) {
-      if (visited[v2]) return;
-      visited[v2] = true;
+      if (visited.has(v2)) return;
+      visited.add(v2);
       const node = graph.node(v2);
       layers[node.rank].push(v2);
       const successors = graph.successors(v2);
@@ -1698,12 +1733,13 @@ var dagre = (() => {
     return cc;
   }
   function twoLayerCrossCount(graph, northLayer, southLayer) {
-    const southPos = zipObject(southLayer, southLayer.map((v2, i) => i));
+    const southPos = /* @__PURE__ */ new Map();
+    southLayer.forEach((v2, i) => southPos.set(v2, i));
     const southEntries = northLayer.flatMap((v2) => {
       const edges = graph.outEdges(v2);
       if (!edges) return [];
       return edges.map((e) => {
-        return { pos: southPos[e.w], weight: graph.edge(e).weight };
+        return { pos: southPos.get(e.w), weight: graph.edge(e).weight };
       }).sort((a, b2) => a.pos - b2.pos);
     });
     let firstIndex = 1;
@@ -1754,7 +1790,7 @@ var dagre = (() => {
 
   // lib/order/resolve-conflicts.ts
   function resolveConflicts(entries, constraintGraph) {
-    const mappedEntries = {};
+    const mappedEntries = /* @__PURE__ */ new Map();
     entries.forEach((entry, i) => {
       const tmp = {
         indegree: 0,
@@ -1767,17 +1803,17 @@ var dagre = (() => {
         tmp.barycenter = entry.barycenter;
         tmp.weight = entry.weight;
       }
-      mappedEntries[entry.v] = tmp;
+      mappedEntries.set(entry.v, tmp);
     });
     constraintGraph.edges().forEach((e) => {
-      const entryV = mappedEntries[e.v];
-      const entryW = mappedEntries[e.w];
+      const entryV = mappedEntries.get(e.v);
+      const entryW = mappedEntries.get(e.w);
       if (entryV !== void 0 && entryW !== void 0) {
         entryW.indegree++;
         entryV.out.push(entryW);
       }
     });
-    const sourceSet = Object.values(mappedEntries).filter((entry) => !entry.indegree);
+    const sourceSet = Array.from(mappedEntries.values()).filter((entry) => !entry.indegree);
     return doResolveConflicts(sourceSet);
   }
   function doResolveConflicts(sourceSet) {
@@ -1830,13 +1866,13 @@ var dagre = (() => {
 
   // lib/order/sort.ts
   function sort(entries, reversedPairs, oldNodes, graph, biasRight) {
-    let resolvedReversedPairs = {};
+    let resolvedReversedPairs = /* @__PURE__ */ Object.create(null);
     let resolvedOldNodes = null;
     let resolvedGraph = null;
     let resolvedBiasRight = biasRight;
     if (typeof reversedPairs === "boolean") {
       resolvedBiasRight = reversedPairs;
-      resolvedReversedPairs = {};
+      resolvedReversedPairs = /* @__PURE__ */ Object.create(null);
     } else if (reversedPairs) {
       resolvedReversedPairs = reversedPairs;
       resolvedOldNodes = oldNodes != null ? oldNodes : null;
@@ -1914,15 +1950,15 @@ var dagre = (() => {
     const node = graph.node(v2);
     const bl = node ? node.borderLeft : void 0;
     const br = node ? node.borderRight : void 0;
-    const subgraphs = {};
+    const subgraphs = /* @__PURE__ */ new Map();
     if (bl) {
       movable = movable.filter((w2) => w2 !== bl && w2 !== br);
     }
     const barycenters = barycenter(graph, movable);
     barycenters.forEach((entry) => {
       if (graph.children(entry.v).length) {
-        const { result: subgraphResult } = sortSubgraph(graph, entry.v, constraintGraph, resolvedOldNodes, resolvedBiasRight);
-        subgraphs[entry.v] = subgraphResult;
+        const subgraphResult = sortSubgraph(graph, entry.v, constraintGraph, resolvedOldNodes, resolvedBiasRight);
+        subgraphs.set(entry.v, subgraphResult);
         if (Object.hasOwn(subgraphResult, "barycenter")) {
           mergeBarycenters(entry, subgraphResult);
         }
@@ -1930,8 +1966,7 @@ var dagre = (() => {
     });
     const entries = resolveConflicts(barycenters, constraintGraph);
     expandSubgraphs(entries, subgraphs);
-    const reversedPairs = {};
-    let usedBias = false;
+    const reversedPairs = /* @__PURE__ */ Object.create(null);
     for (let i = 0; i < entries.length; i++) {
       for (let j2 = i + 1; j2 < entries.length; j2++) {
         if (!entries[i] || !entries[j2] || !((_a = entries[i]) == null ? void 0 : _a.barycenter) || !((_b = entries[j2]) == null ? void 0 : _b.barycenter)) {
@@ -1953,8 +1988,6 @@ var dagre = (() => {
               entries.splice(j2, 1);
               j2--;
             }
-          } else {
-            usedBias = true;
           }
         }
       }
@@ -1975,15 +2008,14 @@ var dagre = (() => {
         result.weight += 2;
       }
     }
-    Object.defineProperty(result, "result", { value: result, enumerable: false, configurable: true, writable: true });
-    Object.defineProperty(result, "usedBias", { value: usedBias, enumerable: false, configurable: true, writable: true });
     return result;
   }
   function expandSubgraphs(entries, subgraphs) {
     entries.forEach((entry) => {
       entry.vs = entry.vs.flatMap((v2) => {
-        if (subgraphs[v2]) {
-          return subgraphs[v2].vs;
+        const subgraph = subgraphs.get(v2);
+        if (subgraph) {
+          return subgraph.vs;
         }
         return v2;
       });
@@ -2039,7 +2071,7 @@ var dagre = (() => {
 
   // lib/order/add-subgraph-constraints.ts
   function addSubgraphConstraints(graph, constraintGraph, vs) {
-    const prev = {};
+    const prev = /* @__PURE__ */ new Map();
     let rootPrev;
     vs.forEach((v2) => {
       let child = graph.parent(v2);
@@ -2048,8 +2080,8 @@ var dagre = (() => {
       while (child) {
         parent = graph.parent(child);
         if (parent) {
-          prevChild = prev[parent];
-          prev[parent] = child;
+          prevChild = prev.get(parent);
+          prev.set(parent, child);
         } else {
           prevChild = rootPrev;
           rootPrev = child;
@@ -2119,16 +2151,12 @@ var dagre = (() => {
       return buildLayerGraph(graph, rank2, relationship, nodesByRank.get(rank2) || []);
     });
   }
-  function sweepLayerGraphs(layerGraphs, switchBias, constraints, oldNodes) {
-    let biasRight = true;
+  function sweepLayerGraphs(layerGraphs, biasRight, constraints, oldNodes) {
     const cg = new Graph();
     layerGraphs.forEach(function(lg) {
       constraints.forEach((con) => cg.setEdge(con.left, con.right));
       const root = lg.graph().root;
-      const { result: sorted, usedBias } = sortSubgraph(lg, root, cg, oldNodes, biasRight);
-      if (switchBias && usedBias) {
-        biasRight = !biasRight;
-      }
+      const sorted = sortSubgraph(lg, root, cg, oldNodes, biasRight);
       sorted.vs.forEach((v2, i) => lg.node(v2).order = i);
       addSubgraphConstraints(lg, cg, sorted.vs);
     });
@@ -2139,7 +2167,7 @@ var dagre = (() => {
 
   // lib/position/bk.ts
   function findType1Conflicts(graph, layering) {
-    const conflicts = {};
+    const conflicts = /* @__PURE__ */ Object.create(null);
     function visitLayer(prevLayer, layer) {
       let k0 = 0, scanPos = 0;
       const prevLayerLength = prevLayer.length, lastNode = layer[layer.length - 1];
@@ -2171,7 +2199,7 @@ var dagre = (() => {
     return conflicts;
   }
   function findType2Conflicts(graph, layering) {
-    const conflicts = {};
+    const conflicts = /* @__PURE__ */ Object.create(null);
     function isBorderDummy(v2) {
       var _a;
       return ((_a = graph.node(v2)) == null ? void 0 : _a.dummy) === "border";
@@ -2238,9 +2266,15 @@ var dagre = (() => {
       v2 = w2;
       w2 = tmp;
     }
-    let conflictsV = conflicts[v2];
+    let conflictsV = Object.hasOwn(conflicts, v2) ? conflicts[v2] : void 0;
     if (!conflictsV) {
-      conflicts[v2] = conflictsV = {};
+      conflictsV = /* @__PURE__ */ Object.create(null);
+      Object.defineProperty(conflicts, v2, {
+        value: conflictsV,
+        writable: true,
+        enumerable: true,
+        configurable: true
+      });
     }
     conflictsV[w2] = true;
   }
@@ -2250,18 +2284,18 @@ var dagre = (() => {
       v2 = w2;
       w2 = tmp;
     }
-    const conflictsV = conflicts[v2];
+    const conflictsV = Object.hasOwn(conflicts, v2) ? conflicts[v2] : void 0;
     return conflictsV !== void 0 && Object.hasOwn(conflictsV, w2);
   }
   function verticalAlignment(graph, layering, conflicts, neighborFn, corePath) {
-    const root = {};
-    const align = {};
-    const pos = {};
+    const root = /* @__PURE__ */ Object.create(null);
+    const align = /* @__PURE__ */ Object.create(null);
+    const pos = /* @__PURE__ */ new Map();
     layering.forEach((layer) => {
       layer.forEach((v2, order2) => {
         root[v2] = v2;
         align[v2] = v2;
-        pos[v2] = order2;
+        pos.set(v2, order2);
       });
     });
     layering.forEach((layer) => {
@@ -2277,7 +2311,6 @@ var dagre = (() => {
         hasShifted = true;
       }
       modifiedLayer.forEach((v2) => {
-        var _a;
         let wsRaw = neighborFn(v2);
         if (wsRaw && wsRaw.length) {
           if (corePath == null ? void 0 : corePath.includes(v2)) {
@@ -2286,16 +2319,16 @@ var dagre = (() => {
             });
           }
           const ws = wsRaw.sort((a, b2) => {
-            const posA = pos[a];
-            const posB = pos[b2];
+            const posA = pos.get(a);
+            const posB = pos.get(b2);
             return (posA !== void 0 ? posA : 0) - (posB !== void 0 ? posB : 0);
           });
           const mp = (ws.length - 1) / 2;
           for (let i = Math.floor(mp), il = Math.ceil(mp); i <= il; ++i) {
             const w2 = ws[i];
             if (w2 === void 0) continue;
-            const posW = pos[w2];
-            if (posW !== void 0 && align[v2] === v2 && prevIdx < posW && pos[w2] !== alreadyAlignedIndex && !hasConflict(conflicts, v2, w2)) {
+            const posW = pos.get(w2);
+            if (posW !== void 0 && align[v2] === v2 && prevIdx < posW && posW !== alreadyAlignedIndex && !hasConflict(conflicts, v2, w2)) {
               const rootW = root[w2];
               if (rootW !== void 0) {
                 align[w2] = v2;
@@ -2303,7 +2336,7 @@ var dagre = (() => {
                 prevIdx = posW;
                 if (hasShifted) {
                   prevIdx = -1;
-                  alreadyAlignedIndex = (_a = pos[w2]) != null ? _a : -1;
+                  alreadyAlignedIndex = posW;
                   hasShifted = false;
                 }
               }
@@ -2315,18 +2348,18 @@ var dagre = (() => {
     return { root, align };
   }
   function horizontalCompaction(graph, layering, root, align, reverseSep = false) {
-    const xs = {};
+    const xs = /* @__PURE__ */ Object.create(null);
     const blockG = buildBlockGraph(graph, layering, root, reverseSep);
     const borderType = reverseSep ? "borderLeft" : "borderRight";
     function iterate(setXsFunc, nextNodesFunc) {
       const stack = blockG.nodes().slice();
-      const visited = {};
+      const visited = /* @__PURE__ */ new Set();
       let elem = stack.pop();
       while (elem) {
-        if (visited[elem]) {
+        if (visited.has(elem)) {
           setXsFunc(elem);
         } else {
-          visited[elem] = true;
+          visited.add(elem);
           stack.push(elem);
           for (const nextElem of nextNodesFunc(elem)) {
             stack.push(nextElem);
@@ -2373,7 +2406,7 @@ var dagre = (() => {
     iterate(pass2, successorsWrapper);
     Object.keys(align).forEach((v2) => {
       var _a;
-      const rootV = root[v2];
+      const rootV = Object.hasOwn(root, v2) ? root[v2] : void 0;
       if (rootV !== void 0) {
         xs[v2] = (_a = xs[rootV]) != null ? _a : 0;
       }
@@ -2387,11 +2420,11 @@ var dagre = (() => {
     layering.forEach((layer) => {
       let u;
       layer.forEach((v2) => {
-        const vRoot = root[v2];
+        const vRoot = Object.hasOwn(root, v2) ? root[v2] : void 0;
         if (vRoot !== void 0) {
           blockGraph.setNode(vRoot);
           if (u !== void 0) {
-            const uRoot = root[u];
+            const uRoot = Object.hasOwn(root, u) ? root[u] : void 0;
             if (uRoot !== void 0) {
               const prevMax = blockGraph.edge(uRoot, vRoot);
               blockGraph.setEdge(uRoot, vRoot, Math.max(sepFn(graph, v2, u), prevMax || 0));
@@ -2442,19 +2475,19 @@ var dagre = (() => {
   function balance(xss, align = void 0) {
     const ulMap = xss.ul;
     if (!ulMap) {
-      return {};
+      return /* @__PURE__ */ Object.create(null);
     }
     return mapValues(ulMap, (num, v2) => {
       var _a, _b;
       if (align) {
         const alignmentKey = align.toLowerCase();
         const alignment = xss[alignmentKey];
-        if (alignment && alignment[v2] !== void 0) {
+        if (alignment && Object.hasOwn(alignment, v2) && alignment[v2] !== void 0) {
           return alignment[v2];
         }
       }
       const xs = Object.values(xss).map((xs2) => {
-        const val = xs2[v2];
+        const val = Object.hasOwn(xs2, v2) ? xs2[v2] : void 0;
         return val !== void 0 ? val : 0;
       }).sort((a, b2) => a - b2);
       return (((_a = xs[1]) != null ? _a : 0) + ((_b = xs[2]) != null ? _b : 0)) / 2;
@@ -2605,7 +2638,7 @@ var dagre = (() => {
   function recursiveClusterLayout(g, time2, opts) {
     var _a;
     const clusterNodes = g.nodes().filter((v2) => g.children(v2).length);
-    const clusterBounds = {};
+    const clusterBounds = /* @__PURE__ */ new Map();
     clusterNodes.forEach((v2) => {
       const node = g.node(v2);
       if (node && node.rankdir) {
@@ -2655,7 +2688,7 @@ var dagre = (() => {
         }
         const width2 = maxX - minX;
         const height = maxY - minY;
-        clusterBounds[v2] = {
+        clusterBounds.set(v2, {
           minX,
           minY,
           maxX,
@@ -2664,7 +2697,7 @@ var dagre = (() => {
           height,
           offsetX: minX,
           offsetY: minY
-        };
+        });
         node._dagreClusterSubgraph = subgraph;
       }
     });
@@ -2682,7 +2715,7 @@ var dagre = (() => {
     const rawClusterMap = /* @__PURE__ */ new Map();
     clusterNodes.forEach((v2) => {
       const node = g.node(v2);
-      if (node && node.rankdir && clusterBounds[v2]) {
+      if (node && node.rankdir && clusterBounds.has(v2)) {
         rawClusterMap.set(v2, (g.children(v2) || []).filter((c) => c !== v2));
       }
     });
@@ -2725,7 +2758,7 @@ var dagre = (() => {
       const removedEdges = allSavedEdges.filter(
         ({ edge }) => children.includes(edge.v) || children.includes(edge.w)
       );
-      const bounds = clusterBounds[v2];
+      const bounds = clusterBounds.get(v2);
       if (!node) return;
       isolatedClusters.push({
         clusterId: v2,
@@ -2744,7 +2777,7 @@ var dagre = (() => {
       const effW = topLevelNode(edge.w);
       if (effV !== effW && g.hasNode(effV) && g.hasNode(effW)) {
         const key = `${effV}\0${effW}`;
-        if (!proxyEdgeKeys.has(key)) {
+        if (!proxyEdgeKeys.has(key) && !g.hasEdge(effV, effW)) {
           proxyEdgeKeys.add(key);
           g.setEdge(effV, effW, { ...label, width: 0, height: 0 });
         }
@@ -2789,7 +2822,7 @@ var dagre = (() => {
     clusterNodes.forEach((v2) => {
       var _a2, _b;
       const node = g.node(v2);
-      const bounds = clusterBounds[v2];
+      const bounds = clusterBounds.get(v2);
       if (node && node.rankdir && node._dagreClusterSubgraph && bounds) {
         const subgraph = node._dagreClusterSubgraph;
         const parentX = (_a2 = node.x) != null ? _a2 : 0;
@@ -2848,7 +2881,10 @@ var dagre = (() => {
     time2("    adjustCoordinateSystem", () => adjust(g));
     time2("    position", () => position(g, opts.corePath));
     time2("    positionSelfEdges", () => positionSelfEdges(g));
-    const rawNodes = JSON.parse(JSON.stringify(g._nodes));
+    const rawNodes = Object.assign(
+      /* @__PURE__ */ Object.create(null),
+      JSON.parse(JSON.stringify(g._nodes))
+    );
     time2("    removeBorderNodes", () => removeBorderNodes(g));
     time2("    normalize.undo", () => undo2(g));
     time2("    fixupEdgeLabelCoords", () => fixupEdgeLabelCoords(g));
@@ -3083,11 +3119,11 @@ var dagre = (() => {
         const node = g.node(v2);
         const t = g.node(node.borderTop);
         const b2 = g.node(node.borderBottom);
-        const l2 = g.node(node.borderLeft[node.borderLeft.length - 1]);
+        const l = g.node(node.borderLeft[node.borderLeft.length - 1]);
         const r = g.node(node.borderRight[node.borderRight.length - 1]);
-        node.width = Math.abs(r.x - l2.x);
+        node.width = Math.abs(r.x - l.x);
         node.height = Math.abs(b2.y - t.y);
-        node.x = l2.x + node.width / 2;
+        node.x = l.x + node.width / 2;
         node.y = t.y + node.height / 2;
       }
     });
@@ -3197,7 +3233,7 @@ var dagre = (() => {
     return mapValues(pick(obj, attrs), Number);
   }
   function canonicalize(attrs) {
-    const newAttrs = {};
+    const newAttrs = /* @__PURE__ */ Object.create(null);
     if (attrs) {
       Object.entries(attrs).forEach(([k2, v2]) => {
         if (typeof k2 === "string") {
