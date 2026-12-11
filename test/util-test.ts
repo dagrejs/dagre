@@ -3,29 +3,6 @@ import * as util from "../lib/util";
 import type {NodeLabel} from "../lib/types";
 
 describe("util", () => {
-    describe("compareByOldOrder", () => {
-        it.each(["forward", "backward"])("uses the adjacent old rank in a %s sweep", direction => {
-            const forward = direction === "forward";
-            const edgeA = {v: "a", w: forward ? "b" : "c"};
-            const edgeB = {v: forward ? "a" : "b", w: "c"};
-            const nodeA: NodeLabel = {width: 0, height: 0, dummy: "edge", edgeObj: edgeA};
-            const nodeB: NodeLabel = {width: 0, height: 0, dummy: "edge", edgeObj: edgeB};
-            const rank = forward ? 1 : 3;
-            const oldNodes = {
-                a: {width: 0, height: 0, rank: 0},
-                b: {width: 0, height: 0, rank: forward ? 4 : 0},
-                c: {width: 0, height: 0, rank: 4},
-                oldA: {...nodeA, rank, order: 2},
-                oldB: {...nodeB, rank, order: 0}
-            };
-
-            expect(util.compareByOldOrder(oldNodes, nodeA, nodeB)).toBe(2);
-            expect(util.compareByOldOrder(oldNodes, nodeB, nodeA)).toBe(-2);
-            expect(util.compareByOldOrder({...oldNodes, oldB: {...nodeB, rank}}, nodeA, nodeB)).toBe(0);
-            expect(util.compareByOldOrder({...oldNodes, oldB: {...nodeB, rank: rank + 1, order: 0}}, nodeA, nodeB)).toBe(0);
-        });
-    });
-
     describe("simplify", () => {
         let g: Graph;
 
@@ -102,6 +79,20 @@ describe("util", () => {
             expect(util.successorWeights(g).c).toEqual({});
             expect(util.successorWeights(g).d).toEqual({});
         });
+
+        it("handles prototype property node ids", () => {
+            const g = new Graph({multigraph: true});
+            g.setEdge("a", "toString", {weight: 2});
+            g.setEdge("a", "__proto__", {weight: 3});
+            g.setEdge("__proto__", "toString", {weight: 4});
+
+            const weights = util.successorWeights(g);
+            expect(Object.hasOwn(weights, "__proto__")).toBe(true);
+            expect(weights.a!["toString"]).toBe(2);
+            expect(weights.a!["__proto__"]).toBe(3);
+            expect(weights["__proto__"]!["toString"]).toBe(4);
+            expect(weights.a!["valueOf"]).toBeUndefined();
+        });
     });
 
     describe("predecessorWeights", () => {
@@ -115,6 +106,20 @@ describe("util", () => {
             expect(util.predecessorWeights(g).b).toEqual({a: 2});
             expect(util.predecessorWeights(g).c).toEqual({b: 3});
             expect(util.predecessorWeights(g).d).toEqual({b: 1});
+        });
+
+        it("handles prototype property node ids", () => {
+            const g = new Graph({multigraph: true});
+            g.setEdge("toString", "a", {weight: 2});
+            g.setEdge("__proto__", "a", {weight: 3});
+            g.setEdge("toString", "__proto__", {weight: 4});
+
+            const weights = util.predecessorWeights(g);
+            expect(Object.hasOwn(weights, "__proto__")).toBe(true);
+            expect(weights.a!["toString"]).toBe(2);
+            expect(weights.a!["__proto__"]).toBe(3);
+            expect(weights["__proto__"]!["toString"]).toBe(4);
+            expect(weights.a!["valueOf"]).toBeUndefined();
         });
     });
 
@@ -322,6 +327,63 @@ describe("util", () => {
             const ages = util.mapValues(users, 'age');
             expect(ages.fred).toBe(40);
             expect(ages.pebbles).toBe(1);
+        });
+
+        it("preserves __proto__ keys as own properties", () => {
+            const input = Object.create(null) as Record<string, number>;
+            input["__proto__"] = 10;
+            input["toString"] = 20;
+
+            const mapped = util.mapValues(input, v => v * 2);
+            expect(Object.hasOwn(mapped, "__proto__")).toBe(true);
+            expect(mapped["__proto__"]).toBe(20);
+            expect(mapped["toString"]).toBe(40);
+            expect(mapped["valueOf"]).toBeUndefined();
+        });
+    });
+
+    describe("zipObject", () => {
+        it("preserves prototype property keys as own properties", () => {
+            const zipped = util.zipObject(["__proto__", "toString"], [1, 2]);
+            expect(Object.hasOwn(zipped, "__proto__")).toBe(true);
+            expect(zipped["__proto__"]).toBe(1);
+            expect(zipped["toString"]).toBe(2);
+            expect(zipped["valueOf"]).toBeUndefined();
+        });
+    });
+
+    describe("compareByOldOrder", () => {
+        it.each(["forward", "backward"])("uses the adjacent old rank in a %s sweep", direction => {
+            const forward = direction === "forward";
+            const edgeA = {v: "a", w: forward ? "b" : "c"};
+            const edgeB = {v: forward ? "a" : "b", w: "c"};
+            const nodeA: NodeLabel = {width: 0, height: 0, dummy: "edge", edgeObj: edgeA};
+            const nodeB: NodeLabel = {width: 0, height: 0, dummy: "edge", edgeObj: edgeB};
+            const rank = forward ? 1 : 3;
+            const oldNodes = {
+                a: {width: 0, height: 0, rank: 0},
+                b: {width: 0, height: 0, rank: forward ? 4 : 0},
+                c: {width: 0, height: 0, rank: 4},
+                oldA: {...nodeA, rank, order: 2},
+                oldB: {...nodeB, rank, order: 0}
+            };
+
+            expect(util.compareByOldOrder(oldNodes, nodeA, nodeB)).toBe(2);
+            expect(util.compareByOldOrder(oldNodes, nodeB, nodeA)).toBe(-2);
+            expect(util.compareByOldOrder({...oldNodes, oldB: {...nodeB, rank}}, nodeA, nodeB)).toBe(0);
+            expect(util.compareByOldOrder({...oldNodes, oldB: {...nodeB, rank: rank + 1, order: 0}}, nodeA, nodeB)).toBe(0);
+        });
+
+        it("ignores inherited prototype properties on plain oldNodes objects", () => {
+            const oldNodes = {
+                c: {width: 0, height: 0, rank: 2, order: 0},
+                d1: {width: 0, height: 0, rank: 1, order: 0, dummy: "edge" as const, edgeObj: {v: "toString", w: "c"}},
+                d2: {width: 0, height: 0, rank: 1, order: 5, dummy: "edge" as const, edgeObj: {v: "constructor", w: "c"}}
+            };
+            const nodeA = {width: 0, height: 0, dummy: "edge" as const, edgeObj: {v: "toString", w: "c"}};
+            const nodeB = {width: 0, height: 0, dummy: "edge" as const, edgeObj: {v: "constructor", w: "c"}};
+
+            expect(util.compareByOldOrder(oldNodes, nodeA, nodeB)).toBe(0);
         });
     });
 });

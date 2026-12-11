@@ -1,4 +1,3 @@
-import {zipObject} from "../util";
 import type {Graph} from '../types';
 
 /*
@@ -34,12 +33,13 @@ function twoLayerCrossCount(graph: Graph, northLayer: string[], southLayer: stri
     // Sort all of the edges between the north and south layers by their position
     // in the north layer and then the south. Map these edges to the position of
     // their head in the south layer.
-    const southPos: { [key: string]: number } = zipObject(southLayer, southLayer.map((v, i) => i));
+    const southPos = new Map<string, number>();
+    southLayer.forEach((v, i) => southPos.set(v, i));
     const southEntries: SouthEntry[] = northLayer.flatMap(v => {
         const edges = graph.outEdges(v);
         if (!edges) return [];
         return edges.map(e => {
-            return {pos: southPos[e.w]!, weight: graph.edge(e).weight};
+            return {pos: southPos.get(e.w)!, weight: graph.edge(e).weight};
         }).sort((a, b) => a.pos - b.pos);
     });
 

@@ -13,15 +13,15 @@ import type {Graph, NodeCollection} from '../types';
  * the order of its nodes.
  */
 export default function initOrder(graph: Graph, oldNodes: NodeCollection = null): string[][] {
-    const visited: { [key: string]: boolean } = {};
+    const visited = new Set<string>();
     const simpleNodes = graph.nodes().filter(v => !graph.children(v).length);
     const simpleNodesRanks = simpleNodes.map(v => graph.node(v).rank);
     const maxRank = util.applyWithChunking(Math.max, simpleNodesRanks);
     const layers: string[][] = util.range(maxRank + 1).map(() => []);
 
     function dfs(v: string): void {
-        if (visited[v]) return;
-        visited[v] = true;
+        if (visited.has(v)) return;
+        visited.add(v);
         const node = graph.node(v);
         layers[node.rank]!.push(v);
         const successors = graph.successors(v);

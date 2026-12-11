@@ -26,40 +26,40 @@ function run(graph: Graph<GraphLabel, NodeLabel, EdgeLabel>, oldGraph?: Graph | 
 
 function dfsFAS(graph: Graph<GraphLabel, NodeLabel, EdgeLabel>, oldGraph: Graph|null): Edge[] {
     const fas: Edge[] = [];
-    const stack: { [key: string]: boolean } = {};
-    const visited: { [key: string]: boolean } = {};
+    const stack = new Set<string>();
+    const visited = new Set<string>();
 
     function dfs(v: string): void {
-        if (Object.hasOwn(visited, v)) {
+        if (visited.has(v)) {
             return;
         }
-        visited[v] = true;
-        stack[v] = true;
+        visited.add(v);
+        stack.add(v);
         graph.outEdges(v)!.forEach(e => {
-            if (Object.hasOwn(stack, e.w)) {
+            if (stack.has(e.w)) {
                 fas.push(e);
             } else {
                 dfs(e.w);
             }
         });
-        delete stack[v];
+        stack.delete(v);
     }
 
-    function dfsDynamic(v: string) {
-        if (Object.hasOwn(visited, v)) {
+    function dfsDynamic(v: string): void {
+        if (visited.has(v)) {
             return;
         }
-        visited[v] = true;
-        stack[v] = true;
+        visited.add(v);
+        stack.add(v);
         graph.outEdges(v)?.forEach(e => {
-            if (Object.hasOwn(stack, e.w) ||
+            if (stack.has(e.w) ||
                 (oldGraph!.node(v)?.rank > oldGraph!.node(e.w)?.rank) && isReachedFromStartWithoutEdge(graph, e.w, e)) {
                 fas.push(e);
             } else {
                 dfsDynamic(e.w);
             }
         });
-        delete stack[v];
+        stack.delete(v);
     }
 
     let dfsFn = dfs;

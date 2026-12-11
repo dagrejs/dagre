@@ -41,7 +41,7 @@
     "layout"
   ],
   "dependencies": {
-    "@dagrejs/graphlib": "4.0.8"
+    "@dagrejs/graphlib": "4.1.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

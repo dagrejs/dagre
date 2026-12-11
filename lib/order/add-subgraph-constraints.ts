@@ -1,7 +1,7 @@
 import type {Graph} from '../types';
 
 export default function addSubgraphConstraints(graph: Graph, constraintGraph: Graph, vs: string[]): void {
-    const prev: { [key: string]: string } = {};
+    const prev = new Map<string, string>();
     let rootPrev: string | undefined;
 
     vs.forEach(v => {
@@ -11,8 +11,8 @@ export default function addSubgraphConstraints(graph: Graph, constraintGraph: Gr
         while (child) {
             parent = graph.parent(child);
             if (parent) {
-                prevChild = prev[parent];
-                prev[parent] = child;
+                prevChild = prev.get(parent);
+                prev.set(parent, child);
             } else {
                 prevChild = rootPrev;
                 rootPrev = child;

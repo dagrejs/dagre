@@ -137,20 +137,18 @@ function initLowLimValues(tree: Graph<object, TreeNodeLabel, TreeEdgeLabel>, roo
     if (arguments.length < 2) {
         root = tree.nodes()[0];
     }
-    dfsAssignLowLim(tree, {}, 1, root!);
+    dfsAssignLowLim(tree, new Set<string>(), 1, root!);
 }
 
-function dfsAssignLowLim(tree: Graph<object, TreeNodeLabel, TreeEdgeLabel>, visited: {
-    [key: string]: boolean
-}, nextLim: number, v: string, parent?: string): number {
+function dfsAssignLowLim(tree: Graph<object, TreeNodeLabel, TreeEdgeLabel>, visited: Set<string>, nextLim: number, v: string, parent?: string): number {
     const low: number = nextLim;
     const label: TreeNodeLabel = tree.node(v);
 
-    visited[v] = true;
+    visited.add(v);
     const neighbors = tree.neighbors(v);
     if (neighbors) {
         neighbors.forEach(w => {
-            if (!Object.hasOwn(visited, w)) {
+            if (!visited.has(w)) {
                 nextLim = dfsAssignLowLim(tree, visited, nextLim, w, v);
             }
         });

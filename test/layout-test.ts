@@ -477,6 +477,67 @@ describe("layout", () => {
             expect(() => layout(graph, {useDynamic: false})).not.toThrow();
         });
     });
+
+    describe("prototype property node ids", () => {
+        const protoIds = ["toString", "constructor", "hasOwnProperty", "__proto__"];
+
+        it("lays out graphs with prototype property node ids and cycles", () => {
+            const cg = new Graph({compound: true, multigraph: true})
+                .setGraph({})
+                .setDefaultEdgeLabel(() => ({}));
+            for (const id of protoIds) {
+                cg.setNode(id, {width: 50, height: 50});
+            }
+            cg.setEdge("toString", "constructor");
+            cg.setEdge("constructor", "__proto__");
+            cg.setEdge("__proto__", "hasOwnProperty");
+            cg.setEdge("hasOwnProperty", "toString");
+
+            layout(cg);
+            layout(cg);
+
+            for (const id of protoIds) {
+                const node = cg.node(id);
+                expect(Number.isFinite(node.x)).toBe(true);
+                expect(Number.isFinite(node.y)).toBe(true);
+            }
+        });
+
+        it("lays out compound graphs with prototype property subgraph ids", () => {
+            const cg = new Graph({compound: true, multigraph: true})
+                .setGraph({})
+                .setDefaultEdgeLabel(() => ({}));
+            cg.setNode("toString", {});
+            cg.setNode("__proto__", {});
+            cg.setNode("constructor", {width: 50, height: 50});
+            cg.setNode("hasOwnProperty", {width: 50, height: 50});
+            cg.setNode("valueOf", {width: 50, height: 50});
+            cg.setParent("constructor", "toString");
+            cg.setParent("hasOwnProperty", "__proto__");
+            cg.setEdge("constructor", "hasOwnProperty", {minlen: 2});
+            cg.setEdge("hasOwnProperty", "valueOf");
+
+            layout(cg);
+
+            for (const id of ["toString", "__proto__", "constructor", "hasOwnProperty", "valueOf"]) {
+                const node = cg.node(id);
+                expect(Number.isFinite(node.x)).toBe(true);
+                expect(Number.isFinite(node.y)).toBe(true);
+            }
+        });
+
+        it("ignores __PROTO__ attribute keys when canonicalizing labels", () => {
+            const gWithProtoAttr = new Graph()
+                .setGraph({})
+                .setDefaultEdgeLabel(() => ({}));
+            gWithProtoAttr.setNode("a", {__PROTO__: {width: 999, height: 999}});
+
+            layout(gWithProtoAttr);
+
+            expect(gWithProtoAttr.node("a").x).toBe(0);
+            expect(gWithProtoAttr.node("a").y).toBe(0);
+        });
+    });
 });
 
 function createGraph(edges: [string, string][]): Graph {

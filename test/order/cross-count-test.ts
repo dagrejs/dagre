@@ -45,4 +45,11 @@ describe("crossCount", () => {
         expect(crossCount(g, [["a", "d"], ["b", "e", "f"], ["c", "i"]])).toBe(1);
         expect(crossCount(g, [["d", "a"], ["e", "b", "f"], ["c", "i"]])).toBe(0);
     });
+
+    it("handles prototype property node ids", () => {
+        g.setEdge("toString", "__proto__");
+        g.setEdge("constructor", "hasOwnProperty");
+        expect(crossCount(g, [["toString", "constructor"], ["hasOwnProperty", "__proto__"]])).toBe(1);
+        expect(crossCount(g, [["toString", "constructor"], ["__proto__", "hasOwnProperty"]])).toBe(0);
+    });
 });

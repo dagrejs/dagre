@@ -147,6 +147,23 @@ describe("order/resolveConflicts", () => {
             {vs: ["b"], i: 1, barycenter: 1, weight: 2}
         ]);
     });
+
+    it("handles prototype property node ids and ignores unrelated prototype constraint edges", () => {
+        const input = [
+            {v: "__proto__", barycenter: 2, weight: 3},
+            {v: "constructor", barycenter: 1, weight: 2}
+        ];
+        constraintGraph.setEdge("__proto__", "constructor");
+        constraintGraph.setEdge("toString", "valueOf");
+        expect(resolveConflicts(input, constraintGraph)).toEqual([
+            {
+                vs: ["__proto__", "constructor"],
+                i: 0,
+                barycenter: (3 * 2 + 2 * 1) / (3 + 2),
+                weight: 3 + 2
+            }
+        ]);
+    });
 });
 
 function sortFunc(a: ResolvedEntry, b: ResolvedEntry) {
