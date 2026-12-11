@@ -29,46 +29,44 @@ function dfsFAS(graph: Graph<GraphLabel, NodeLabel, EdgeLabel>, oldGraph: Graph|
     const stack = new Set<string>();
     const visited = new Set<string>();
 
-    function dfs(v: string): void {
-        if (visited.has(v)) {
-            return;
-        }
-        visited.add(v);
-        stack.add(v);
-        graph.outEdges(v)!.forEach(e => {
-            if (stack.has(e.w)) {
-                fas.push(e);
-            } else {
-                dfs(e.w);
-            }
-        });
-        stack.delete(v);
-    }
-
-    function dfsDynamic(v: string): void {
-        if (visited.has(v)) {
-            return;
-        }
-        visited.add(v);
-        stack.add(v);
-        graph.outEdges(v)?.forEach(e => {
-            if (stack.has(e.w) ||
-                (oldGraph!.node(v)?.rank > oldGraph!.node(e.w)?.rank) && isReachedFromStartWithoutEdge(graph, e.w, e)) {
-                fas.push(e);
-            } else {
-                dfsDynamic(e.w);
-            }
-        });
-        stack.delete(v);
-    }
-
-    let dfsFn = dfs;
+    let isBackEdge = (e: Edge): boolean => stack.has(e.w);
     if (oldGraph && typeof oldGraph.node === 'function') {
-        dfsFn = dfsDynamic;
+        isBackEdge = e => stack.has(e.w) ||
+            (oldGraph.node(e.v)?.rank > oldGraph.node(e.w)?.rank) && isReachedFromStartWithoutEdge(graph, e.w, e);
     }
 
-    graph.sources().forEach(dfsFn);
-    graph.nodes().forEach(dfsFn);
+    // Uses explicit frames because recursion overflows the call stack on a deep graph.
+    function dfs(root: string): void {
+        if (visited.has(root)) {
+            return;
+        }
+
+        const frames: {v: string; outEdges: Edge[]; next: number}[] = [];
+        const enter = (v: string): void => {
+            visited.add(v);
+            stack.add(v);
+            frames.push({v, outEdges: graph.outEdges(v)!, next: 0});
+        };
+
+        enter(root);
+        while (frames.length > 0) {
+            const frame = frames[frames.length - 1]!;
+            if (frame.next < frame.outEdges.length) {
+                const e = frame.outEdges[frame.next++]!;
+                if (isBackEdge(e)) {
+                    fas.push(e);
+                } else if (!visited.has(e.w)) {
+                    enter(e.w);
+                }
+            } else {
+                frames.pop();
+                stack.delete(frame.v);
+            }
+        }
+    }
+
+    graph.sources().forEach(dfs);
+    graph.nodes().forEach(dfs);
 
     return fas;
 }
@@ -89,24 +87,24 @@ function undo(graph: Graph<GraphLabel, NodeLabel, EdgeLabel>): void {
 
 function isReachedFromStartWithoutEdge(graph: Graph, node: string, ignoreEdge: Edge) {
     // reverse dfs from the given node to 'Start' without using edge e
-    const localVisited = new Set<string>();
+    const sources = new Set(graph.sources());
+    const localVisited = new Set<string>([node]);
+    const stack = [node];
 
-    function reverseDfs(v: string): boolean {
-        if (graph.sources().includes(v)) {
+    while (stack.length > 0) {
+        const v = stack.pop()!;
+        if (sources.has(v)) {
             return true;
         }
-        localVisited.add(v);
         for (const e of graph.inEdges(v) ?? []) {
             // do not use ignored edge
             // do not visit the same node twice
             if (!(e.v === ignoreEdge.v && e.w === ignoreEdge.w)
                 && !localVisited.has(e.v)) {
-                if (reverseDfs(e.v)) {
-                    return true;
-                }
+                localVisited.add(e.v);
+                stack.push(e.v);
             }
         }
-        return false;
     }
-    return reverseDfs(node);
+    return false;
 }

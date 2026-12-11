@@ -139,6 +139,14 @@ describe("layout", () => {
         expect(g.edge("a", "b").y).toBeLessThan(g.node("b").y);
     });
 
+    it("can layout a long chain", () => {
+        const nodes = Array.from({length: 3000}, (_, i) => `n${i}`);
+        nodes.forEach(v => g.setNode(v, {width: 10, height: 10}));
+        g.setPath(nodes);
+        layout(g);
+        expect(nodes.map(v => g.node(v).y)).toEqual(nodes.map((_, i) => 10 / 2 + i * (10 + 50)));
+    });
+
     it("can layout out a short cycle", () => {
         g.graph().ranksep = 200;
         g.setNode("a", {width: 100, height: 100});

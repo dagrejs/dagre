@@ -27,21 +27,31 @@ export {longestPath, slack};
 function longestPath(graph: Graph<GraphLabel, NodeLabel, EdgeLabel>): void {
     const visited = new Set<string>();
 
-    function dfs(v: string): number {
-        const label: NodeLabel = graph.node(v);
-        if (visited.has(v)) {
-            return label.rank!;
-        }
-        visited.add(v);
+    // Uses explicit frames because recursion overflows the call stack on a deep graph.
+    function dfs(root: string): void {
+        const frames: {v: string; outEdges: Edge[]; next: number}[] = [];
+        const enter = (v: string): void => {
+            visited.add(v);
+            frames.push({v, outEdges: graph.outEdges(v) || [], next: 0});
+        };
 
-        const outEdges = graph.outEdges(v);
-        const outEdgesMinLens: number[] = outEdges ? outEdges.map(e => {
-            if (e == null) {
-                return Number.POSITIVE_INFINITY;
+        enter(root);
+        while (frames.length > 0) {
+            const frame = frames[frames.length - 1]!;
+            if (frame.next < frame.outEdges.length) {
+                const w = frame.outEdges[frame.next++]!.w;
+                if (!visited.has(w)) {
+                    enter(w);
+                }
+            } else {
+                frames.pop();
+                assignRank(frame.v, frame.outEdges);
             }
+        }
+    }
 
-            return dfs(e.w) - graph.edge(e).minlen!;
-        }) : [];
+    function assignRank(v: string, outEdges: Edge[]): void {
+        const outEdgesMinLens: number[] = outEdges.map(e => graph.node(e.w).rank! - graph.edge(e).minlen!);
 
         let rank: number = applyWithChunking(Math.min, outEdgesMinLens);
 
@@ -49,7 +59,7 @@ function longestPath(graph: Graph<GraphLabel, NodeLabel, EdgeLabel>): void {
             rank = 0;
         }
 
-        return (label.rank = rank);
+        graph.node(v).rank = rank;
     }
 
     graph.sources().forEach(dfs);

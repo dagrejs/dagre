@@ -137,33 +137,41 @@ function initLowLimValues(tree: Graph<object, TreeNodeLabel, TreeEdgeLabel>, roo
     if (arguments.length < 2) {
         root = tree.nodes()[0];
     }
-    dfsAssignLowLim(tree, new Set<string>(), 1, root!);
+    dfsAssignLowLim(tree, root!);
 }
 
-function dfsAssignLowLim(tree: Graph<object, TreeNodeLabel, TreeEdgeLabel>, visited: Set<string>, nextLim: number, v: string, parent?: string): number {
-    const low: number = nextLim;
-    const label: TreeNodeLabel = tree.node(v);
+// Uses explicit frames because recursion overflows the call stack on a deep tree.
+function dfsAssignLowLim(tree: Graph<object, TreeNodeLabel, TreeEdgeLabel>, root: string): void {
+    const visited = new Set<string>();
+    let nextLim: number = 1;
 
-    visited.add(v);
-    const neighbors = tree.neighbors(v);
-    if (neighbors) {
-        neighbors.forEach(w => {
+    const frames: {v: string; parent?: string; low: number; neighbors: string[]; next: number}[] = [];
+    const enter = (v: string, parent?: string): void => {
+        visited.add(v);
+        frames.push({v, parent, low: nextLim, neighbors: tree.neighbors(v) || [], next: 0});
+    };
+
+    enter(root);
+    while (frames.length > 0) {
+        const frame = frames[frames.length - 1]!;
+        if (frame.next < frame.neighbors.length) {
+            const w = frame.neighbors[frame.next++]!;
             if (!visited.has(w)) {
-                nextLim = dfsAssignLowLim(tree, visited, nextLim, w, v);
+                enter(w, frame.v);
             }
-        });
+        } else {
+            frames.pop();
+            const label: TreeNodeLabel = tree.node(frame.v);
+            label.low = frame.low;
+            label.lim = nextLim++;
+            if (frame.parent) {
+                label.parent = frame.parent;
+            } else {
+                // TODO should be able to remove this when we incrementally update low lim
+                delete label.parent;
+            }
+        }
     }
-
-    label.low = low;
-    label.lim = nextLim++;
-    if (parent) {
-        label.parent = parent;
-    } else {
-        // TODO should be able to remove this when we incrementally update low lim
-        delete label.parent;
-    }
-
-    return nextLim;
 }
 
 function leaveEdge(tree: Graph<object, TreeNodeLabel, TreeEdgeLabel>): Edge | undefined {

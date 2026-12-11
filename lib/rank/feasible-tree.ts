@@ -71,18 +71,28 @@ function feasibleTree(graph: Graph<GraphLabel, NodeLabel, EdgeLabel>): Graph<obj
  * tree.
  */
 function tightTree(tree: Graph<object, TreeNodeLabel, TreeEdgeLabel>, graph: Graph<GraphLabel, NodeLabel, EdgeLabel>): number {
-    function dfs(v: string): void {
-        const nodeEdges = graph.nodeEdges(v);
-        if (nodeEdges) {
-            nodeEdges.forEach(e => {
+    // Uses explicit frames because recursion overflows the call stack on a deep graph.
+    function dfs(root: string): void {
+        const frames: {v: string; nodeEdges: Edge[]; next: number}[] = [];
+        const enter = (v: string): void => {
+            frames.push({v, nodeEdges: graph.nodeEdges(v) || [], next: 0});
+        };
+
+        enter(root);
+        while (frames.length > 0) {
+            const frame = frames[frames.length - 1]!;
+            if (frame.next < frame.nodeEdges.length) {
+                const e = frame.nodeEdges[frame.next++]!;
                 const edgeV: string = e.v;
-                const w: string = (v === edgeV) ? e.w : edgeV;
+                const w: string = (frame.v === edgeV) ? e.w : edgeV;
                 if (!tree.hasNode(w) && !slack(graph, e)) {
                     tree.setNode(w, {});
-                    tree.setEdge(v, w, {});
-                    dfs(w);
+                    tree.setEdge(frame.v, w, {});
+                    enter(w);
                 }
-            });
+            } else {
+                frames.pop();
+            }
         }
     }
 

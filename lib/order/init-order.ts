@@ -19,15 +19,21 @@ export default function initOrder(graph: Graph, oldNodes: NodeCollection = null)
     const maxRank = util.applyWithChunking(Math.max, simpleNodesRanks);
     const layers: string[][] = util.range(maxRank + 1).map(() => []);
 
-    function dfs(v: string): void {
-        if (visited.has(v)) return;
-        visited.add(v);
-        const node = graph.node(v);
-        layers[node.rank]!.push(v);
-        const successors = graph.successors(v);
-        if (successors) {
-            const sortedSuccessors = [...successors].sort((a: string, b: string) => compareOldOrder(a, b));
-            sortedSuccessors.forEach(dfs);
+    // Uses an explicit stack because recursion overflows the call stack on a deep graph.
+    function dfs(root: string): void {
+        const stack = [root];
+        while (stack.length > 0) {
+            const v = stack.pop()!;
+            if (visited.has(v)) continue;
+            visited.add(v);
+            const node = graph.node(v);
+            layers[node.rank]!.push(v);
+            const successors = graph.successors(v);
+            if (successors) {
+                const sortedSuccessors = [...successors].sort((a: string, b: string) => compareOldOrder(a, b));
+                // Push in reverse, so that the first successor is visited first.
+                sortedSuccessors.reverse().forEach(w => stack.push(w));
+            }
         }
     }
 

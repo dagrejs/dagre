@@ -257,6 +257,26 @@ describe("network simplex", () => {
             expect(g.node("toString").parent).toBe("__proto__");
             expect(g.node("constructor").parent).toBe("toString");
         });
+
+        it("numbers the nodes in postorder", () => {
+            t.setPath(["a", "b", "c"]).setEdge("a", "d");
+
+            initLowLimValues(t, "a");
+
+            expect(t.node("a")).toEqual({low: 1, lim: 4});
+            expect(t.node("b")).toEqual({low: 1, lim: 2, parent: "a"});
+            expect(t.node("c")).toEqual({low: 1, lim: 1, parent: "b"});
+            expect(t.node("d")).toEqual({low: 3, lim: 3, parent: "a"});
+        });
+
+        it("does not overflow the call stack on a long chain", () => {
+            t.setPath(Array.from({length: 20000}, (_, i) => `n${i}`));
+
+            initLowLimValues(t, "n0");
+
+            expect(t.node("n0")).toEqual({low: 1, lim: 20000});
+            expect(t.node("n19999")).toEqual({low: 1, lim: 1, parent: "n19998"});
+        });
     });
 
     describe("exchangeEdges", () => {
