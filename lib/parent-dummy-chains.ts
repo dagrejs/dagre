@@ -14,7 +14,7 @@ interface PathData {
 }
 
 function parentDummyChains(graph: Graph<GraphLabel, NodeLabel, EdgeLabel>): void {
-    const postorderNums: { [key: string]: PostorderNum } = postorder(graph);
+    const postorderNums: Map<string, PostorderNum> = postorder(graph);
     const graphData = graph.graph();
     if (!Array.isArray(graphData.dummyChains)) return;
     const dummyChains = graphData.dummyChains;
@@ -62,14 +62,14 @@ function parentDummyChains(graph: Graph<GraphLabel, NodeLabel, EdgeLabel>): void
 // full path and the LCA.
 function findPath(
     graph: Graph<GraphLabel, NodeLabel, EdgeLabel>,
-    postorderNums: { [key: string]: PostorderNum },
+    postorderNums: Map<string, PostorderNum>,
     v: string,
     w: string
 ): PathData {
     const vPath: (string | undefined)[] = [];
     const wPath: (string | undefined)[] = [];
-    const low: number = Math.min(postorderNums[v]!.low, postorderNums[w]!.low);
-    const lim: number = Math.max(postorderNums[v]!.lim, postorderNums[w]!.lim);
+    const low: number = Math.min(postorderNums.get(v)!.low, postorderNums.get(w)!.low);
+    const lim: number = Math.max(postorderNums.get(v)!.lim, postorderNums.get(w)!.lim);
     let parent: string | undefined;
 
     // Traverse up from v to find the LCA
@@ -78,7 +78,7 @@ function findPath(
         parent = graph.parent(parent) as string | undefined;
         vPath.push(parent);
     } while (parent &&
-    (postorderNums[parent]!.low > low || lim > postorderNums[parent]!.lim));
+    (postorderNums.get(parent)!.low > low || lim > postorderNums.get(parent)!.lim));
     const lca = parent;
 
     // Traverse from w to LCA
@@ -90,14 +90,14 @@ function findPath(
     return {path: vPath.concat(wPath.reverse()), lca: lca};
 }
 
-function postorder(graph: Graph<GraphLabel, NodeLabel, EdgeLabel>): { [key: string]: PostorderNum } {
-    const result: { [key: string]: PostorderNum } = {};
+function postorder(graph: Graph<GraphLabel, NodeLabel, EdgeLabel>): Map<string, PostorderNum> {
+    const result = new Map<string, PostorderNum>();
     let lim: number = 0;
 
     function dfs(v: string): void {
         const low: number = lim;
         graph.children(v).forEach(dfs);
-        result[v] = {low: low, lim: lim++};
+        result.set(v, {low: low, lim: lim++});
     }
 
     graph.children(GRAPH_NODE).forEach(dfs);

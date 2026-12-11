@@ -10,6 +10,24 @@ describe("layout", () => {
             .setDefaultEdgeLabel(() => ({}));
     });
 
+    it("preserves outgoing edge order after reinserting an edge in a dynamic layout", () => {
+        for (const v of ["a", "b", "c"]) {
+            g.setNode(v, {width: 30, height: 30});
+        }
+        g.setEdge("a", "b").setEdge("a", "c");
+        layout(g, {disableOptimalOrderHeuristic: true});
+        const before = extractCoordinates(g);
+
+        g.removeEdge("a", "b");
+        g.setEdge("a", "b");
+        layout(g, {disableOptimalOrderHeuristic: true});
+        expect(extractCoordinates(g)).toEqual(before);
+
+        layout(g, {disableOptimalOrderHeuristic: true, useDynamic: false});
+        expect(g.node("b").x).toBe(before.c!.x);
+        expect(g.node("c").x).toBe(before.b!.x);
+    });
+
     it("can layout a single node", () => {
         g.setNode("a", {width: 50, height: 100});
         layout(g);
@@ -343,6 +361,25 @@ describe("layout", () => {
         });
     });
 
+    it.each(["incoming", "outgoing"])("preserves an existing %s edge beside a cluster's proxy", direction => {
+        g.setNode("sg", {rankdir: "LR"});
+        g.setNode("child", {width: 50, height: 50});
+        g.setNode("outside", {width: 50, height: 50});
+        g.setParent("child", "sg");
+        const directLabel = {width: 30, height: 20, label: "direct"};
+        const direct = direction === "outgoing" ? {v: "sg", w: "outside"} : {v: "outside", w: "sg"};
+        const child = direction === "outgoing" ? {v: "child", w: "outside"} : {v: "outside", w: "child"};
+        g.setEdge(direct, directLabel);
+        g.setEdge(child, {label: "child"});
+
+        layout(g);
+
+        expect(g.edgeCount()).toBe(2);
+        expect(g.edge(direct)).toBe(directLabel);
+        expect(g.edge(direct).points.length).toBeGreaterThanOrEqual(2);
+        expect(g.edge(child).label).toBe("child");
+    });
+
     it("preserves parallel and self-loop routes in a directed cluster", () => {
         g.setNode("sg", {rankdir: "LR"});
         for (const v of ["a", "b"]) {
@@ -457,6 +494,67 @@ describe("layout", () => {
             const graph = createGraph([["a", "c"], ["a", "b"], ["c", "b"]]);
 
             expect(() => layout(graph, {useDynamic: false})).not.toThrow();
+        });
+    });
+
+    describe("prototype property node ids", () => {
+        const protoIds = ["toString", "constructor", "hasOwnProperty", "__proto__"];
+
+        it("lays out graphs with prototype property node ids and cycles", () => {
+            const cg = new Graph({compound: true, multigraph: true})
+                .setGraph({})
+                .setDefaultEdgeLabel(() => ({}));
+            for (const id of protoIds) {
+                cg.setNode(id, {width: 50, height: 50});
+            }
+            cg.setEdge("toString", "constructor");
+            cg.setEdge("constructor", "__proto__");
+            cg.setEdge("__proto__", "hasOwnProperty");
+            cg.setEdge("hasOwnProperty", "toString");
+
+            layout(cg);
+            layout(cg);
+
+            for (const id of protoIds) {
+                const node = cg.node(id);
+                expect(Number.isFinite(node.x)).toBe(true);
+                expect(Number.isFinite(node.y)).toBe(true);
+            }
+        });
+
+        it("lays out compound graphs with prototype property subgraph ids", () => {
+            const cg = new Graph({compound: true, multigraph: true})
+                .setGraph({})
+                .setDefaultEdgeLabel(() => ({}));
+            cg.setNode("toString", {});
+            cg.setNode("__proto__", {});
+            cg.setNode("constructor", {width: 50, height: 50});
+            cg.setNode("hasOwnProperty", {width: 50, height: 50});
+            cg.setNode("valueOf", {width: 50, height: 50});
+            cg.setParent("constructor", "toString");
+            cg.setParent("hasOwnProperty", "__proto__");
+            cg.setEdge("constructor", "hasOwnProperty", {minlen: 2});
+            cg.setEdge("hasOwnProperty", "valueOf");
+
+            layout(cg);
+
+            for (const id of ["toString", "__proto__", "constructor", "hasOwnProperty", "valueOf"]) {
+                const node = cg.node(id);
+                expect(Number.isFinite(node.x)).toBe(true);
+                expect(Number.isFinite(node.y)).toBe(true);
+            }
+        });
+
+        it("ignores __PROTO__ attribute keys when canonicalizing labels", () => {
+            const gWithProtoAttr = new Graph()
+                .setGraph({})
+                .setDefaultEdgeLabel(() => ({}));
+            gWithProtoAttr.setNode("a", {__PROTO__: {width: 999, height: 999}});
+
+            layout(gWithProtoAttr);
+
+            expect(gWithProtoAttr.node("a").x).toBe(0);
+            expect(gWithProtoAttr.node("a").y).toBe(0);
         });
     });
 });

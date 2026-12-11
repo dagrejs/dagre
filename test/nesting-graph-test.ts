@@ -177,6 +177,27 @@ describe("rank/nestingGraph", () => {
             expect(g.edge("b", sg2Bot).minlen).toBe(1);
             expect(g.edge(sg2Bot, sg1Bot).minlen).toBe(1);
         });
+
+        it("handles prototype property node and subgraph ids", () => {
+            g.setParent("toString", "__proto__");
+            g.setParent("constructor", "__proto__");
+            g.setParent("valueOf", "constructor");
+            nestingGraph.run(g);
+
+            const root = g.graph().nestingRoot;
+            const protoTop = g.node("__proto__").borderTop;
+            const protoBot = g.node("__proto__").borderBottom;
+            const ctorTop = g.node("constructor").borderTop;
+            const ctorBot = g.node("constructor").borderBottom;
+
+            expect(g.edge(root, protoTop).minlen).toBe(3);
+            expect(g.edge(protoTop, ctorTop).minlen).toBe(1);
+            expect(g.edge(protoTop, "toString").minlen).toBe(2);
+            expect(g.edge("toString", protoBot).minlen).toBe(2);
+            expect(g.edge(ctorTop, "valueOf").minlen).toBe(1);
+            expect(g.edge("valueOf", ctorBot).minlen).toBe(1);
+            expect(g.edge(ctorBot, protoBot).minlen).toBe(1);
+        });
     });
 
     describe("cleanup", () => {

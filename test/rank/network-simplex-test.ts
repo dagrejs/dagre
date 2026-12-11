@@ -243,6 +243,20 @@ describe("network simplex", () => {
             expect(e.lim).toBeLessThan(c.lim);
             expect(e.lim).not.toBe(d.lim);
         });
+
+        it("handles prototype property node ids", () => {
+            const g = new Graph()
+                .setDefaultNodeLabel(() => ({}))
+                .setNodes(["__proto__", "toString", "constructor"])
+                .setPath(["__proto__", "toString", "constructor"]);
+
+            initLowLimValues(g, "__proto__");
+
+            expect(g.nodes().map(v => g.node(v).lim).sort()).toEqual([1, 2, 3]);
+            expect(g.node("__proto__")).toEqual({low: 1, lim: 3});
+            expect(g.node("toString").parent).toBe("__proto__");
+            expect(g.node("constructor").parent).toBe("toString");
+        });
     });
 
     describe("exchangeEdges", () => {

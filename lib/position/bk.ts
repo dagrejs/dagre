@@ -43,7 +43,7 @@ type XssMap = { [key: string]: PositionMap };
  * single node in the layers being scanned.
  */
 function findType1Conflicts(graph: Graph<GraphLabel, NodeLabel, EdgeLabel>, layering: string[][]): Conflicts {
-    const conflicts: Conflicts = {};
+    const conflicts: Conflicts = Object.create(null);
 
     function visitLayer(prevLayer: string[], layer: string[]): string[] {
         let
@@ -90,7 +90,7 @@ function findType1Conflicts(graph: Graph<GraphLabel, NodeLabel, EdgeLabel>, laye
 }
 
 function findType2Conflicts(graph: Graph<GraphLabel, NodeLabel, EdgeLabel>, layering: string[][]): Conflicts {
-    const conflicts: Conflicts = {};
+    const conflicts: Conflicts = Object.create(null);
 
     function isBorderDummy(v: string): boolean {
         return graph.node(v)?.dummy === "border";
@@ -169,9 +169,15 @@ function addConflict(conflicts: Conflicts, v: string, w: string): void {
         w = tmp;
     }
 
-    let conflictsV = conflicts[v];
+    let conflictsV = Object.hasOwn(conflicts, v) ? conflicts[v] : undefined;
     if (!conflictsV) {
-        conflicts[v] = conflictsV = {};
+        conflictsV = Object.create(null) as { [key: string]: boolean };
+        Object.defineProperty(conflicts, v, {
+            value: conflictsV,
+            writable: true,
+            enumerable: true,
+            configurable: true
+        });
     }
     conflictsV[w] = true;
 }
@@ -182,7 +188,7 @@ function hasConflict(conflicts: Conflicts, v: string, w: string): boolean {
         v = w;
         w = tmp;
     }
-    const conflictsV = conflicts[v];
+    const conflictsV = Object.hasOwn(conflicts, v) ? conflicts[v] : undefined;
     return conflictsV !== undefined && Object.hasOwn(conflictsV, w);
 }
 
@@ -201,9 +207,9 @@ function verticalAlignment(
     neighborFn: (v: string) => string[],
     corePath?: string[],
 ): AlignmentResult {
-    const root: { [key: string]: string } = {};
-    const align: { [key: string]: string } = {};
-    const pos: PositionMap = {};
+    const root: { [key: string]: string } = Object.create(null);
+    const align: { [key: string]: string } = Object.create(null);
+    const pos = new Map<string, number>();
 
     // We cache the position here based on the layering because the graph and
     // layering may be out of sync. The layering matrix is manipulated to
@@ -212,7 +218,7 @@ function verticalAlignment(
         layer.forEach((v, order) => {
             root[v] = v;
             align[v] = v;
-            pos[v] = order;
+            pos.set(v, order);
         });
     });
 
@@ -239,18 +245,18 @@ function verticalAlignment(
                     });
                 }
                 const ws: string[] = wsRaw.sort((a, b) => {
-                    const posA = pos[a];
-                    const posB = pos[b];
+                    const posA = pos.get(a);
+                    const posB = pos.get(b);
                     return (posA !== undefined ? posA : 0) - (posB !== undefined ? posB : 0);
                 });
                 const mp: number = (ws.length - 1) / 2;
                 for (let i = Math.floor(mp), il = Math.ceil(mp); i <= il; ++i) {
                     const w: string | undefined = ws[i];
                     if (w === undefined) continue;
-                    const posW = pos[w];
+                    const posW = pos.get(w);
                     if (posW !== undefined && align[v] === v &&
                         prevIdx < posW &&
-                        pos[w] !== alreadyAlignedIndex &&
+                        posW !== alreadyAlignedIndex &&
                         !hasConflict(conflicts, v, w)) {
                         const rootW = root[w];
                         if (rootW !== undefined) {
@@ -260,7 +266,7 @@ function verticalAlignment(
                             if (hasShifted) {
                                 // if a core process node was shifted to the front of the layer
                                 prevIdx = -1; // make sure the alignment can continue as usual after
-                                alreadyAlignedIndex = pos[w] ?? -1; // but do not align another node to the same one
+                                alreadyAlignedIndex = posW; // but do not align another node to the same one
                                 hasShifted = false; // only do this once
                             }
                         }
@@ -285,20 +291,20 @@ function horizontalCompaction(
     // sweeps. The first sweep places blocks with the smallest possible
     // coordinates. The second sweep removes unused space by moving blocks to the
     // greatest coordinates without violating separation.
-    const xs: PositionMap = {};
+    const xs: PositionMap = Object.create(null);
     const blockG: Graph<NodeLabel, EdgeLabel, number> = buildBlockGraph(graph, layering, root, reverseSep);
     const borderType: string = reverseSep ? "borderLeft" : "borderRight";
 
     function iterate(setXsFunc: (elem: string) => void, nextNodesFunc: (elem: string) => string[]): void {
         const stack: string[] = blockG.nodes().slice(); // Create a copy of the node list.
-        const visited: { [key: string]: boolean } = {};
+        const visited = new Set<string>();
         let elem: string | undefined = stack.pop();
 
         while (elem) {
-            if (visited[elem]) {
+            if (visited.has(elem)) {
                 setXsFunc(elem);
             } else {
-                visited[elem] = true;
+                visited.add(elem);
                 // Put the element back into the stack, so that we can process it
                 // again after all of the `nextNodesFunc` items are processed.
                 stack.push(elem);
@@ -356,7 +362,7 @@ function horizontalCompaction(
 
     // Assign x coordinates to all nodes
     Object.keys(align).forEach(v => {
-        const rootV = root[v];
+        const rootV = Object.hasOwn(root, v) ? root[v] : undefined;
         if (rootV !== undefined) {
             xs[v] = xs[rootV] ?? 0;
         }
@@ -379,11 +385,11 @@ function buildBlockGraph(
     layering.forEach(layer => {
         let u: string | undefined;
         layer.forEach(v => {
-            const vRoot = root[v];
+            const vRoot = Object.hasOwn(root, v) ? root[v] : undefined;
             if (vRoot !== undefined) {
                 blockGraph.setNode(vRoot);
                 if (u !== undefined) {
-                    const uRoot = root[u];
+                    const uRoot = Object.hasOwn(root, u) ? root[u] : undefined;
                     if (uRoot !== undefined) {
                         const prevMax: number | undefined = blockGraph.edge(uRoot, vRoot);
                         blockGraph.setEdge(uRoot, vRoot, Math.max(sepFn(graph, v, u), prevMax || 0));
@@ -455,18 +461,18 @@ function alignCoordinates(xss: XssMap, alignTo: PositionMap): void {
 function balance(xss: XssMap, align: string | undefined = undefined): PositionMap {
     const ulMap = xss.ul;
     if (!ulMap) {
-        return {};
+        return Object.create(null);
     }
     return util.mapValues(ulMap, (num: number, v: string) => {
         if (align) {
             const alignmentKey = align.toLowerCase();
             const alignment = xss[alignmentKey];
-            if (alignment && alignment[v] !== undefined) {
+            if (alignment && Object.hasOwn(alignment, v) && alignment[v] !== undefined) {
                 return alignment[v];
             }
         }
         const xs: number[] = Object.values(xss).map(xs => {
-            const val = xs[v];
+            const val = Object.hasOwn(xs, v) ? xs[v] : undefined;
             return val !== undefined ? val : 0;
         }).sort((a, b) => a - b);
         return ((xs[1] ?? 0) + (xs[2] ?? 0)) / 2;

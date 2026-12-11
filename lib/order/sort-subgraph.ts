@@ -36,7 +36,7 @@ export default function sortSubgraph(
     const node = graph.node(v);
     const bl: string | undefined = node ? (node.borderLeft) : undefined;
     const br: string | undefined = node ? (node.borderRight) : undefined;
-    const subgraphs: { [key: string]: SubgraphResult } = {};
+    const subgraphs = new Map<string, SubgraphResult>();
 
     if (bl) {
         movable = movable.filter(w => w !== bl && w !== br);
@@ -46,7 +46,7 @@ export default function sortSubgraph(
     barycenters.forEach(entry => {
         if (graph.children(entry.v).length) {
             const {result: subgraphResult} = sortSubgraph(graph, entry.v, constraintGraph, resolvedOldNodes, resolvedBiasRight);
-            subgraphs[entry.v] = subgraphResult;
+            subgraphs.set(entry.v, subgraphResult);
             if (Object.hasOwn(subgraphResult, "barycenter")) {
                 mergeBarycenters(entry, subgraphResult);
             }
@@ -56,7 +56,7 @@ export default function sortSubgraph(
     const entries = resolveConflicts(barycenters, constraintGraph);
     expandSubgraphs(entries, subgraphs);
 
-    const reversedPairs: Record<string, ResolvedEntry> = {};
+    const reversedPairs: Record<string, ResolvedEntry> = Object.create(null);
     let usedBias = false;
     for (let i = 0; i < entries.length; i++) {
         for (let j = i + 1; j < entries.length; j++) {
@@ -114,11 +114,12 @@ export default function sortSubgraph(
     return result as SubgraphResult & { result: SubgraphResult, usedBias: boolean };
 }
 
-function expandSubgraphs(entries: { vs: string[] }[], subgraphs: { [key: string]: SubgraphResult }): void {
+function expandSubgraphs(entries: { vs: string[] }[], subgraphs: Map<string, SubgraphResult>): void {
     entries.forEach(entry => {
         entry.vs = entry.vs.flatMap(v => {
-            if (subgraphs[v]) {
-                return subgraphs[v].vs;
+            const subgraph = subgraphs.get(v);
+            if (subgraph) {
+                return subgraph.vs;
             }
             return v;
         });
