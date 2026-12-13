@@ -139,7 +139,13 @@ export interface OrderConstraint {
     right: string;
 }
 
-// Combined layout options type
+/**
+ * Options passed to `layout(graph, options)` control the layout run.
+ * Set graph properties (for example, `rankdir`) with `graph.setGraph`,
+ * node dimensions with `graph.setNode`, and edge label dimensions with
+ * `graph.setEdge`. The `width` and `height` fields in this type do not
+ * set dimensions when passed as layout options.
+ */
 export type LayoutOptions = GraphLabel & NodeConfig & EdgeConfig & LayoutConfig;
 
 // Function types
