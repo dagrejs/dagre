@@ -10,6 +10,28 @@ For more details, including examples and configuration options, please see our [
 
 There are 2 versions on NPM, but only [the one in the DagreJs org](https://www.npmjs.com/package/@dagrejs/dagre) is receiving updates right now.
 
+## Where layout settings go
+
+Set graph-wide settings, such as the layout direction, on the graph label.
+Set node dimensions on node labels and edge label dimensions on edge labels:
+
+```ts
+import { graphlib, layout } from "@dagrejs/dagre";
+
+const graph = new graphlib.Graph().setGraph({ rankdir: "LR" });
+graph.setNode("start", { width: 80, height: 40 });
+graph.setNode("finish", { width: 100, height: 50 });
+graph.setEdge("start", "finish", { width: 30, height: 12 });
+
+layout(graph, { useDynamic: false });
+
+const { width, height } = graph.graph(); // Bounds computed by layout.
+```
+
+The optional second argument controls the layout run. Although its
+`LayoutOptions` type also includes graph, node, and edge label fields, putting
+`width` or `height` there does not set any label dimensions.
+
 ## License
 
 dagre is licensed under the terms of the MIT License. See the LICENSE file for details.
