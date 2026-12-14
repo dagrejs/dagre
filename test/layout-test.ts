@@ -326,6 +326,22 @@ describe("layout", () => {
 
     describe("edge routes inside a cluster with its own direction", () => {
         ["TB", "BT", "LR", "RL"].forEach(rankdir => {
+            it.each(["l", "c", "r"])(rankdir + " contains the edge label at position %s", labelpos => {
+                g.setNode("sg", {rankdir});
+                for (const v of ["a", "b"]) {
+                    g.setNode(v, {width: 30, height: 20});
+                    g.setParent(v, "sg");
+                }
+                g.setEdge("a", "b", {width: 150, height: 70, labelpos, labeloffset: 30});
+                layout(g);
+
+                const cluster = g.node("sg");
+                for (const box of [g.node("a"), g.node("b"), g.edge("a", "b")]) {
+                    expect(Math.abs(box.x - cluster.x) + box.width / 2).toBeLessThanOrEqual(cluster.width / 2);
+                    expect(Math.abs(box.y - cluster.y) + box.height / 2).toBeLessThanOrEqual(cluster.height / 2);
+                }
+            });
+
             it.each([undefined, "internal"])(rankdir + " with edge name %s", name => {
                 g.setNode("sg", {rankdir});
                 g.setNode("a", {width: 100, height: 40});

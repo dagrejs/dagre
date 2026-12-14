@@ -40,14 +40,8 @@ interface PreviousLayout {
 }
 
 interface ClusterBounds {
-    minX: number;
-    minY: number;
-    maxX: number;
-    maxY: number;
     width: number;
     height: number;
-    offsetX: number;
-    offsetY: number;
 }
 
 // Remember layout state per input graph so unrelated callers cannot affect each other.
@@ -119,29 +113,10 @@ function recursiveClusterLayout(g: Graph<GraphLabel, NodeLabel, EdgeLabel>, time
             const subLayoutG = buildLayoutGraph(subgraph);
             runLayout(subLayoutG, time, opts, null);
             updateInputGraph(subgraph, subLayoutG);
-            // Compute bounding box for the cluster
-            let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-            subgraph.nodes().forEach((u: string) => {
-                if (u === v) return; // skip cluster node itself
-                const n = subgraph.node(u);
-                if (n && typeof n.x === 'number' && typeof n.y === 'number' && typeof n.width === 'number' && typeof n.height === 'number') {
-                    minX = Math.min(minX, n.x - n.width / 2);
-                    maxX = Math.max(maxX, n.x + n.width / 2);
-                    minY = Math.min(minY, n.y - n.height / 2);
-                    maxY = Math.max(maxY, n.y + n.height / 2);
-                }
-            });
-            // Fallback if no children
-            if (!isFinite(minX) || !isFinite(minY) || !isFinite(maxX) || !isFinite(maxY)) {
-                minX = minY = 0; maxX = maxY = 0;
-            }
-            const width = maxX - minX;
-            const height = maxY - minY;
-            // Store bounding box and offset for this cluster
-            clusterBounds.set(v, {
-                minX, minY, maxX, maxY, width, height,
-                offsetX: minX, offsetY: minY
-            });
+            // translateGraph places the subgraph at the origin and includes edge labels
+            // in its dimensions. Recomputing bounds from child nodes can clip those labels.
+            const {width, height} = subgraph.graph();
+            clusterBounds.set(v, {width: width!, height: height!});
             // Save the internal layout for later
             (node as ClusterNodeLabel)._dagreClusterSubgraph = subgraph;
         }
@@ -276,8 +251,8 @@ function recursiveClusterLayout(g: Graph<GraphLabel, NodeLabel, EdgeLabel>, time
         const clusterX = clusterNode?.x ?? 0;
         const clusterY = clusterNode?.y ?? 0;
         // Compute the center of the subgraph's bounding box
-        const subgraphCenterX = (bounds.minX + bounds.maxX) / 2;
-        const subgraphCenterY = (bounds.minY + bounds.maxY) / 2;
+        const subgraphCenterX = bounds.width / 2;
+        const subgraphCenterY = bounds.height / 2;
         // Restore internal nodes
         removedNodes.forEach(({id, node, parent}) => {
             g.setNode(id, node);
@@ -314,8 +289,8 @@ function recursiveClusterLayout(g: Graph<GraphLabel, NodeLabel, EdgeLabel>, time
             const parentX = node.x ?? 0;
             const parentY = node.y ?? 0;
             // Compute the center of the subgraph's bounding box
-            const subgraphCenterX = (bounds.minX + bounds.maxX) / 2;
-            const subgraphCenterY = (bounds.minY + bounds.maxY) / 2;
+            const subgraphCenterX = bounds.width / 2;
+            const subgraphCenterY = bounds.height / 2;
             // Offset all child nodes (except the cluster node itself)
             subgraph.nodes().forEach((u: string) => {
                 if (u === v) return;
