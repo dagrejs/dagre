@@ -121,6 +121,14 @@ describe("network simplex", () => {
     });
 
     describe("enterEdge", () => {
+        it("returns undefined when no edge crosses from head to tail", () => {
+            g.setEdge("a", "b");
+            t.setEdge("a", "b");
+            initLowLimValues(t, "a");
+
+            expect(enterEdge(t, g, {v: "a", w: "b"})).toBeUndefined();
+        });
+
         it("finds an edge from the head to tail component", () => {
             g
                 .setNode("a", {rank: 0})
@@ -519,6 +527,7 @@ function ns(g: Graph) {
     normalizeRanks(g);
 }
 
-function undirectedEdge(e: Edge) {
+function undirectedEdge(e: Edge | undefined) {
+    if (!e) throw new Error("Expected an entering edge");
     return e.v < e.w ? {v: e.v, w: e.w} : {v: e.w, w: e.v};
 }

@@ -58,10 +58,15 @@ function networkSimplex(graph: Graph<GraphLabel, NodeLabel, EdgeLabel>): void {
     initCutValues(t, graph);
 
     let e: Edge | undefined;
-    let f: Edge;
     while ((e = leaveEdge(t))) {
-        f = enterEdge(t, graph, e);
-        exchangeEdges(t, graph, e, f);
+        const f = enterEdge(t, graph, e);
+        if (f) {
+            exchangeEdges(t, graph, e, f);
+        } else {
+            // Roundoff can give a cut with no entering edge a negative value.
+            // Skip it until the next exchange recomputes the cut values.
+            t.edge(e).cutvalue = 0;
+        }
     }
 }
 
@@ -173,7 +178,7 @@ function leaveEdge(tree: Graph<object, TreeNodeLabel, TreeEdgeLabel>): Edge | un
     });
 }
 
-function enterEdge(tree: Graph<object, TreeNodeLabel, TreeEdgeLabel>, graph: Graph<GraphLabel, NodeLabel, EdgeLabel>, edge: Edge): Edge {
+function enterEdge(tree: Graph<object, TreeNodeLabel, TreeEdgeLabel>, graph: Graph<GraphLabel, NodeLabel, EdgeLabel>, edge: Edge): Edge | undefined {
     let v: string = edge.v;
     let w: string = edge.w;
 
@@ -201,6 +206,8 @@ function enterEdge(tree: Graph<object, TreeNodeLabel, TreeEdgeLabel>, graph: Gra
         return flip === isDescendant(tree, tree.node(edge.v), tailLabel) &&
             flip !== isDescendant(tree, tree.node(edge.w), tailLabel);
     });
+
+    if (candidates.length === 0) return undefined;
 
     return candidates.reduce((acc: Edge, edge: Edge): Edge => {
         if (slack(graph, edge) < slack(graph, acc)) {
