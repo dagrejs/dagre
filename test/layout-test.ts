@@ -49,6 +49,25 @@ describe("layout", () => {
         });
     });
 
+    it("continues ranking fractional weights after a cut with no entering edge", () => {
+        for (const v of ["isolated", "e", "b", "f", "d", "c"]) {
+            g.setNode(v, {width: 1, height: 1});
+        }
+        g.setEdge("c", "e", {weight: 0.25});
+        g.setEdge("f", "e", {weight: 0.05});
+        g.setEdge("b", "d", {weight: 2});
+        g.setEdge("b", "f", {weight: 0.1});
+        g.setEdge("c", "d", {weight: 1});
+
+        layout(g);
+        const top = g.node("b").y;
+        const middle = g.node("f").y;
+        expect(top).toBeLessThan(middle);
+        expect(g.node("c").y).toBe(top);
+        expect(g.node("d").y).toBe(middle);
+        expect(g.node("e").y).toBeGreaterThan(middle);
+    });
+
     it("can layout two nodes connected by an edge", () => {
         g.graph().ranksep = 300;
         g.setNode("a", {width: 50, height: 100});
