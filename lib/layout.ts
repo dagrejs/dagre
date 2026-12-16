@@ -591,6 +591,10 @@ function translateGraph(g: Graph<GraphLabel, NodeLabel, EdgeLabel>): void {
         }
     });
 
+    if (g.nodeCount() === 0) {
+        minX = minY = 0;
+    }
+
     minX -= marginX;
     minY -= marginY;
 

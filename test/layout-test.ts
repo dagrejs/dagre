@@ -28,6 +28,17 @@ describe("layout", () => {
         expect(g.node("c").x).toBe(before.b!.x);
     });
 
+    it("sizes an empty graph using only its margins", () => {
+        layout(g);
+        expect(g.graph().width).toBe(0);
+        expect(g.graph().height).toBe(0);
+
+        g.setGraph({marginx: 8, marginy: 10});
+        layout(g);
+        expect(g.graph().width).toBe(16);
+        expect(g.graph().height).toBe(20);
+    });
+
     it("can layout a single node", () => {
         g.setNode("a", {width: 50, height: 100});
         layout(g);
