@@ -377,7 +377,7 @@ function runLayout(
     time("    normalizeRanks", () => normalizeRanks(g));
     time("    assignRankMinMax", () => assignRankMinMax(g));
     time("    removeEdgeLabelProxies", () => removeEdgeLabelProxies(g));
-    time("    normalize.run", () => normalize.run(g));
+    const flatEdges = time("    normalize.run", () => normalize.run(g));
     time("    parentDummyChains", () => parentDummyChains(g));
     time("    addBorderSegments", () => addBorderSegments(g));
     time("    order", () => order(g, opts, rawOldNodes));
@@ -390,7 +390,7 @@ function runLayout(
         JSON.parse(JSON.stringify((g as unknown as { _nodes: NodeCollection })._nodes))
     );
     time("    removeBorderNodes", () => removeBorderNodes(g));
-    time("    normalize.undo", () => normalize.undo(g));
+    time("    normalize.undo", () => normalize.undo(g, flatEdges));
     time("    fixupEdgeLabelCoords", () => fixupEdgeLabelCoords(g));
     time("    undoCoordinateSystem", () => coordinateSystem.undo(g));
     time("    translateGraph", () => translateGraph(g));
@@ -602,7 +602,7 @@ function translateGraph(g: Graph<GraphLabel, NodeLabel, EdgeLabel>): void {
 
     g.edges().forEach(e => {
         const edge = g.edge(e);
-        edge.points!.forEach(p => {
+        edge.points?.forEach(p => {
             p.x -= minX;
             p.y -= minY;
         });
