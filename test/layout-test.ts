@@ -49,6 +49,32 @@ describe("layout", () => {
         });
     });
 
+    it("routes an edge with minlen zero between node boundaries", () => {
+        g.setNode("a", {width: 32, height: 16});
+        g.setNode("b", {width: 48, height: 24});
+        g.setEdge("a", "b", {minlen: 0});
+        layout(g);
+        expect(g.edge("a", "b").points).toEqual([
+            {x: g.node("a").x, y: g.node("a").y + 8},
+            {x: g.node("b").x, y: g.node("b").y - 12}
+        ]);
+    });
+
+    it("routes a same-rank edge without aligning the nodes on top of each other", () => {
+        g.graph().ranker = "longest-path";
+        g.graph().rankdir = "LR";
+        g.setNode("a", {width: 32, height: 16});
+        g.setNode("b", {width: 48, height: 24});
+        g.setEdge("a", "b", {minlen: 0});
+        layout(g);
+        expect(g.node("a").x).toBe(g.node("b").x);
+        expect(g.node("b").y - g.node("a").y).toBeGreaterThan(20);
+        expect(g.edge("a", "b").points).toEqual([
+            {x: g.node("a").x, y: g.node("a").y + 8},
+            {x: g.node("b").x, y: g.node("b").y - 12}
+        ]);
+    });
+
     it("can layout two nodes connected by an edge", () => {
         g.graph().ranksep = 300;
         g.setNode("a", {width: 50, height: 100});

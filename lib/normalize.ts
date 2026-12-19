@@ -6,6 +6,8 @@ export {
     undo
 };
 
+type FlatEdge = [Edge, EdgeLabel];
+
 /*
  * Breaks any long edges in the graph into short segments that span 1 layer
  * each. This operation is undoable with the denormalize function.
@@ -22,12 +24,14 @@ export {
  *    3. The graph is augmented with a "dummyChains" attribute which contains
  *       the first dummy in each chain of dummy nodes produced.
  */
-function run(graph: Graph<GraphLabel, NodeLabel, EdgeLabel>): void {
+function run(graph: Graph<GraphLabel, NodeLabel, EdgeLabel>): FlatEdge[] {
+    const flatEdges: FlatEdge[] = [];
     graph.graph().dummyChains = [];
-    graph.edges().forEach(edge => normalizeEdge(graph, edge));
+    graph.edges().forEach(edge => normalizeEdge(graph, edge, flatEdges));
+    return flatEdges;
 }
 
-function normalizeEdge(graph: Graph<GraphLabel, NodeLabel, EdgeLabel>, e: Edge): void {
+function normalizeEdge(graph: Graph<GraphLabel, NodeLabel, EdgeLabel>, e: Edge, flatEdges: FlatEdge[]): void {
     let v: string = e.v;
     let vRank: number = graph.node(v).rank!;
     const w: string = e.w;
@@ -39,6 +43,12 @@ function normalizeEdge(graph: Graph<GraphLabel, NodeLabel, EdgeLabel>, e: Edge):
     if (wRank === vRank + 1) return;
 
     graph.removeEdge(e);
+
+    // Ordering and positioning assume that every edge crosses a rank.
+    if (wRank === vRank) {
+        flatEdges.push([e, edgeLabel]);
+        return;
+    }
 
     let dummy: string;
     let attrs: Partial<NodeLabel>;
@@ -69,7 +79,8 @@ function normalizeEdge(graph: Graph<GraphLabel, NodeLabel, EdgeLabel>, e: Edge):
     graph.setEdge(v, w, {weight: edgeLabel.weight}, name);
 }
 
-function undo(graph: Graph<GraphLabel, NodeLabel, EdgeLabel>): void {
+function undo(graph: Graph<GraphLabel, NodeLabel, EdgeLabel>, flatEdges: FlatEdge[] = []): void {
+    flatEdges.forEach(([e, label]) => graph.setEdge(e, label));
     graph.graph().dummyChains!.forEach(v => {
         let node: NodeLabel = graph.node(v);
         const origLabel: EdgeLabel = node.edgeLabel!;
