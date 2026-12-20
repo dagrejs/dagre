@@ -88,6 +88,14 @@ describe("acyclic", () => {
     });
 
     describe("greedy-specific functionality", () => {
+        it("breaks cycles that contain zero-weight edges", () => {
+            g.setGraph({acyclicer: "greedy"});
+            g.setEdge("a", "b", {minlen: 1, weight: 1});
+            g.setEdge("b", "a", {minlen: 1, weight: 0});
+            acyclic.run(g);
+            expect(findCycles(g)).toEqual([]);
+        });
+
         it("prefers to break cycles at low-weight edges", () => {
             g.setGraph({acyclicer: "greedy"});
             g.setDefaultEdgeLabel(() => ({minlen: 1, weight: 2}));

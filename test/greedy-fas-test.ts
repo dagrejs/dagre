@@ -74,6 +74,24 @@ describe("greedyFAS", () => {
         expect(greedyFAS(g2, weightFn(g2))).toEqual([{v: "n1", w: "n2"}]);
     });
 
+    it("breaks cycles that contain zero-weight edges", () => {
+        const g1 = new Graph();
+        g1.setEdge("a", "b", 1);
+        g1.setEdge("b", "a", 0);
+        const fas1 = greedyFAS(g1, weightFn(g1));
+        expect(fas1).toHaveLength(1);
+        g1.removeEdge(fas1[0]!.v, fas1[0]!.w);
+        expect(findCycles(g1)).toEqual([]);
+
+        const g2 = new Graph();
+        g2.setEdge("a", "b", 0);
+        g2.setEdge("b", "a", 0);
+        const fas2 = greedyFAS(g2, weightFn(g2));
+        expect(fas2).toHaveLength(1);
+        g2.removeEdge(fas2[0]!.v, fas2[0]!.w);
+        expect(findCycles(g2)).toEqual([]);
+    });
+
     it("works for multigraphs", () => {
         const g = new Graph({multigraph: true});
         g.setEdge("a", "b", 5, "foo");
