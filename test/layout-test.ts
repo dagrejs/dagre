@@ -28,6 +28,20 @@ describe("layout", () => {
         expect(g.node("c").x).toBe(before.b!.x);
     });
 
+    it("lays out a cycle closed by a zero-weight edge with the greedy acyclicer", () => {
+        g.setGraph({acyclicer: "greedy"});
+        g.setNode("a", {width: 10, height: 10});
+        g.setNode("b", {width: 10, height: 10});
+        g.setEdge("a", "b");
+        g.setEdge("b", "a", {weight: 0});
+        layout(g);
+        for (const v of g.nodes()) {
+            expect(Number.isFinite(g.node(v).x)).toBe(true);
+            expect(Number.isFinite(g.node(v).y)).toBe(true);
+        }
+        expect(g.node("a").y).toBeLessThan(g.node("b").y);
+    });
+
     it("can layout a single node", () => {
         g.setNode("a", {width: 50, height: 100});
         layout(g);

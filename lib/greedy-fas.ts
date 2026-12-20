@@ -16,6 +16,8 @@ interface FASEntry {
     v: string;
     in: number;
     out: number;
+    inCount: number;
+    outCount: number;
     [key: string]: unknown;
 }
 
@@ -82,6 +84,7 @@ function removeNode(
         }
 
         uEntry.out -= weight;
+        uEntry.outCount--;
         assignBucket(buckets, zeroIdx, uEntry);
     });
 
@@ -90,6 +93,7 @@ function removeNode(
         const w = edge.w;
         const wEntry = graph.node(w) as FASEntry;
         wEntry.in -= weight;
+        wEntry.inCount--;
         assignBucket(buckets, zeroIdx, wEntry);
     });
 
@@ -104,7 +108,7 @@ function buildState(graph: Graph, weightFn: WeightFunction): FASState {
     let maxOut = 0;
 
     graph.nodes().forEach(v => {
-        fasGraph.setNode(v, {v: v, in: 0, out: 0});
+        fasGraph.setNode(v, {v: v, in: 0, out: 0, inCount: 0, outCount: 0});
     });
 
     // Aggregate weights on nodes, but also sum the weights across multi-edges
@@ -113,6 +117,10 @@ function buildState(graph: Graph, weightFn: WeightFunction): FASState {
         const prevWeight = (fasGraph.edge(edge.v, edge.w) as number) || 0;
         const weight = weightFn(edge);
         const edgeWeight = prevWeight + weight;
+        if (!fasGraph.hasEdge(edge.v, edge.w)) {
+            (fasGraph.node(edge.v) as FASEntry).outCount++;
+            (fasGraph.node(edge.w) as FASEntry).inCount++;
+        }
         fasGraph.setEdge(edge.v, edge.w, edgeWeight);
         const vNode = fasGraph.node(edge.v) as FASEntry;
         const wNode = fasGraph.node(edge.w) as FASEntry;
@@ -131,9 +139,11 @@ function buildState(graph: Graph, weightFn: WeightFunction): FASState {
 }
 
 function assignBucket(buckets: List[], zeroIdx: number, entry: FASEntry): void {
-    if (!entry.out) {
+    // Sinks and sources are decided by the remaining edges, not their weights:
+    // a node whose remaining edges all have weight 0 can still be on a cycle.
+    if (!entry.outCount) {
         buckets[0]?.enqueue(entry);
-    } else if (!entry.in) {
+    } else if (!entry.inCount) {
         buckets[buckets.length - 1]?.enqueue(entry);
     } else {
         buckets[entry.out - entry.in + zeroIdx]?.enqueue(entry);
