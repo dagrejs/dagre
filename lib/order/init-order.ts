@@ -1,5 +1,5 @@
 import * as util from "../util";
-import type {Graph, NodeCollection} from '../types';
+import type {Graph} from '../types';
 
 /*
  * Assigns an initial order value for each node by performing a DFS search
@@ -12,7 +12,7 @@ import type {Graph, NodeCollection} from '../types';
  * Returns a layering matrix with an array per layer and each layer sorted by
  * the order of its nodes.
  */
-export default function initOrder(graph: Graph, oldNodes: NodeCollection = null): string[][] {
+export default function initOrder(graph: Graph, compare?: util.OldOrderComparator): string[][] {
     const visited = new Set<string>();
     const simpleNodes = graph.nodes().filter(v => !graph.children(v).length);
     const simpleNodesRanks = simpleNodes.map(v => graph.node(v).rank);
@@ -38,7 +38,7 @@ export default function initOrder(graph: Graph, oldNodes: NodeCollection = null)
         const nodeA = graph.node(a);
         const nodeB = graph.node(b);
 
-        return util.compareByOldOrder(oldNodes, nodeA, nodeB);
+        return compare?.(nodeA, nodeB) ?? 0;
     }
 
     return layers;

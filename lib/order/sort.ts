@@ -1,5 +1,5 @@
 import * as util from "../util";
-import type {Graph, NodeCollection} from '../types';
+import type {Graph} from '../types';
 import {ResolvedEntry} from "./resolve-conflicts";
 
 interface SortEntry {
@@ -18,12 +18,11 @@ interface SortResult {
 export default function sort(
     entries: SortEntry[],
     reversedPairs?: Record<string, ResolvedEntry> | boolean,
-    oldNodes?: NodeCollection,
+    compare?: util.OldOrderComparator,
     graph?: Graph | null,
     biasRight?: boolean
 ): SortResult {
     let resolvedReversedPairs: Record<string, ResolvedEntry> = Object.create(null);
-    let resolvedOldNodes: NodeCollection = null;
     let resolvedGraph: Graph | null = null;
     let resolvedBiasRight: boolean | undefined = biasRight;
 
@@ -32,7 +31,6 @@ export default function sort(
         resolvedReversedPairs = Object.create(null);
     } else if (reversedPairs) {
         resolvedReversedPairs = reversedPairs;
-        resolvedOldNodes = oldNodes ?? null;
         resolvedGraph = graph ?? null;
     }
 
@@ -46,7 +44,7 @@ export default function sort(
     let weight = 0;
     let vsIndex = 0;
 
-    sortable.sort(compareWithOldOrder(resolvedGraph, resolvedOldNodes, !!resolvedBiasRight));
+    sortable.sort(compareWithOldOrder(resolvedGraph, compare, !!resolvedBiasRight));
 
     // re-inserts the links, that are already in sortable but reversed, next to its reverse counterpart
     for (const [key, value] of Object.entries(resolvedReversedPairs)) {
@@ -82,7 +80,7 @@ function consumeUnsortable(vs: string[][], unsortable: SortEntry[], index: numbe
     return index;
 }
 
-function compareWithOldOrder(graph: Graph | null, oldNodes: NodeCollection, bias: boolean): (entryV: SortEntry, entryW: SortEntry) => number {
+function compareWithOldOrder(graph: Graph | null, compare: util.OldOrderComparator | undefined, bias: boolean): (entryV: SortEntry, entryW: SortEntry) => number {
     return (entryV: SortEntry, entryW: SortEntry) => {
         if (entryV.barycenter! < entryW.barycenter!) {
             return -1;
@@ -93,7 +91,7 @@ function compareWithOldOrder(graph: Graph | null, oldNodes: NodeCollection, bias
         if (graph && (typeof entryV.vs[0] === "string" || typeof entryW.vs[0] === "string")) {
             const nodeV = graph.node(entryV.vs[0]!);
             const nodeW = graph.node(entryW.vs[0]!);
-            const byOldOrder = util.compareByOldOrder(oldNodes, nodeV, nodeW);
+            const byOldOrder = compare?.(nodeV, nodeW) ?? 0;
             if (byOldOrder !== 0) {
                 return byOldOrder;
             }

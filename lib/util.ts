@@ -7,7 +7,7 @@ export {
     applyWithChunking,
     asNonCompoundGraph,
     buildLayerMatrix,
-    compareByOldOrder,
+    createOldOrderComparator,
     intersectRect,
     mapValues,
     maxRank,
@@ -358,35 +358,47 @@ function zipObject<T>(props: string[], values: T[]): { [key: string]: T } {
 
 export const GRAPH_NODE = "\x00";
 
-function compareByOldOrder(oldNodes: NodeCollection, nodeA: NodeLabel, nodeB: NodeLabel): number {
-    // early return 0 (equal) if any data is missing, or nodes are not edges
-    if (!(oldNodes && nodeA && nodeB &&
-        nodeA.dummy === "edge" && nodeB.dummy === "edge" &&
-        nodeA.edgeObj && nodeB.edgeObj &&
-        Object.hasOwn(oldNodes, nodeA.edgeObj.v) && oldNodes[nodeA.edgeObj.v] &&
-        Object.hasOwn(oldNodes, nodeB.edgeObj.v) && oldNodes[nodeB.edgeObj.v] &&
-        Object.hasOwn(oldNodes, nodeA.edgeObj.w) && oldNodes[nodeA.edgeObj.w] &&
-        Object.hasOwn(oldNodes, nodeB.edgeObj.w) && oldNodes[nodeB.edgeObj.w])) {
-        return 0;
-    }
-    // by default, we assume that we are looking in the forward direction (start -> end)
-    let isForward = true;
-    // if both edges have the same target, we are in the backwards direction (end -> start)
-    // since this comparison is only ever used on a rank immediately after a proper node from which multiple edges emerge
-    // that proper node is the common v (source) in the forward direction or the common w (target) in the backwards direction
-    if (nodeA.edgeObj.w === nodeB.edgeObj.w) {
-        isForward = false;
-    }
-    const targetRank = isForward
-        ? (oldNodes[nodeA.edgeObj.v]?.rank ?? NaN) + 1
-        : (oldNodes[nodeA.edgeObj.w]?.rank ?? NaN) - 1;
+export type OldOrderComparator = (nodeA: NodeLabel, nodeB: NodeLabel) => number;
 
-    const oldA = Object.entries(oldNodes).find(n => n[1].edgeObj?.v === nodeA.edgeObj!.v && n[1].edgeObj?.w === nodeA.edgeObj!.w && n[1].rank === targetRank);
-    const oldB = Object.entries(oldNodes).find(n => n[1].edgeObj?.v === nodeB.edgeObj!.v && n[1].edgeObj?.w === nodeB.edgeObj!.w && n[1].rank === targetRank);
-    if (!oldA || !oldB) {
-        return 0;
+function indexEdgeNodes(nodes: Record<string, NodeLabel>) {
+    const index = new Map<string, Map<string, Map<number, NodeLabel>>>();
+    for (const node of Object.values(nodes)) {
+        const {edgeObj, rank} = node;
+        if (!edgeObj || rank === undefined || Number.isNaN(rank)) continue;
+
+        const {v, w} = edgeObj;
+        if (!index.has(v)) index.set(v, new Map());
+        const targets = index.get(v)!;
+        if (!targets.has(w)) targets.set(w, new Map());
+        const ranks = targets.get(w)!;
+        // As with Array.find, the first parallel edge at this rank wins.
+        if (!ranks.has(rank)) ranks.set(rank, node);
     }
-    const oldOrderA = oldA[1].order ?? NaN;
-    const oldOrderB = oldB[1].order ?? NaN;
-    return isNaN(oldOrderA - oldOrderB) ? 0 : oldOrderA - oldOrderB;
+    return index;
+}
+
+function createOldOrderComparator(oldNodes: NodeCollection): OldOrderComparator {
+    // Share one index across the initial DFS and every sweep in this ordering pass.
+    let index: ReturnType<typeof indexEdgeNodes> | undefined;
+    return (nodeA, nodeB) => {
+        if (!oldNodes || nodeA?.dummy !== "edge" || nodeB?.dummy !== "edge") return 0;
+        const a = nodeA.edgeObj;
+        const b = nodeB.edgeObj;
+        if (!a || !b ||
+            !Object.hasOwn(oldNodes, a.v) || !oldNodes[a.v] ||
+            !Object.hasOwn(oldNodes, b.v) || !oldNodes[b.v] ||
+            !Object.hasOwn(oldNodes, a.w) || !oldNodes[a.w] ||
+            !Object.hasOwn(oldNodes, b.w) || !oldNodes[b.w]) return 0;
+
+        // Compare one rank before a shared target, otherwise one after the source.
+        const targetRank = a.w === b.w
+            ? (oldNodes[a.w]?.rank ?? NaN) - 1
+            : (oldNodes[a.v]?.rank ?? NaN) + 1;
+
+        index ??= indexEdgeNodes(oldNodes);
+        const oldA = index.get(a.v)?.get(a.w)?.get(targetRank);
+        const oldB = index.get(b.v)?.get(b.w)?.get(targetRank);
+        const diff = (oldA?.order ?? NaN) - (oldB?.order ?? NaN);
+        return isNaN(diff) ? 0 : diff;
+    };
 }

@@ -23,6 +23,30 @@ describe("order", () => {
         expect(crossCount(g, layering)).toBe(0);
     });
 
+    it("scans the previous layout only once across initial ordering and sweeps", () => {
+        const source = {width: 0, height: 0, rank: 0};
+        const target = {width: 0, height: 0, rank: 2};
+        const edge = {width: 0, height: 0, rank: 1, dummy: "edge" as const};
+        const ab = {...edge, edgeObj: {v: "a", w: "b"}};
+        const ac = {...edge, edgeObj: {v: "a", w: "c"}};
+        g.setNode("a", source).setNode("b", target).setNode("c", target);
+        g.setNode("ac", ac).setNode("ab", ab);
+        g.setPath(["a", "ac", "c"]).setPath(["a", "ab", "b"]);
+
+        const ownKeys = jest.fn(Reflect.ownKeys);
+        const nodes = {
+            a: source, b: target, c: target,
+            first: {...ab, order: 0},
+            parallel: {...ab, order: 2},
+            second: {...ac, order: 1}
+        };
+        const previous = new Proxy<typeof nodes>(nodes, {ownKeys});
+
+        order(g, {}, previous);
+        expect(buildLayerMatrix(g)[1]).toEqual(["ab", "ac"]);
+        expect(ownKeys).toHaveBeenCalledTimes(1);
+    });
+
     it("can solve a simple graph", () => {
         // This graph resulted in a single crossing for previous versions of dagre.
         ["a", "d"].forEach(v => g.setNode(v, {rank: 1}));

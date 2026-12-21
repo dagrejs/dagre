@@ -352,7 +352,7 @@ describe("util", () => {
         });
     });
 
-    describe("compareByOldOrder", () => {
+    describe("createOldOrderComparator", () => {
         it.each(["forward", "backward"])("uses the adjacent old rank in a %s sweep", direction => {
             const forward = direction === "forward";
             const edgeA = {v: "a", w: forward ? "b" : "c"};
@@ -368,10 +368,14 @@ describe("util", () => {
                 oldB: {...nodeB, rank, order: 0}
             };
 
-            expect(util.compareByOldOrder(oldNodes, nodeA, nodeB)).toBe(2);
-            expect(util.compareByOldOrder(oldNodes, nodeB, nodeA)).toBe(-2);
-            expect(util.compareByOldOrder({...oldNodes, oldB: {...nodeB, rank}}, nodeA, nodeB)).toBe(0);
-            expect(util.compareByOldOrder({...oldNodes, oldB: {...nodeB, rank: rank + 1, order: 0}}, nodeA, nodeB)).toBe(0);
+            const compare = util.createOldOrderComparator(oldNodes);
+            expect(compare(nodeA, nodeB)).toBe(2);
+            expect(compare(nodeB, nodeA)).toBe(-2);
+
+            const missingOrder = util.createOldOrderComparator({...oldNodes, oldB: {...nodeB, rank}});
+            const wrongRank = util.createOldOrderComparator({...oldNodes, oldB: {...nodeB, rank: rank + 1, order: 0}});
+            expect(missingOrder(nodeA, nodeB)).toBe(0);
+            expect(wrongRank(nodeA, nodeB)).toBe(0);
         });
 
         it("ignores inherited prototype properties on plain oldNodes objects", () => {
@@ -383,7 +387,7 @@ describe("util", () => {
             const nodeA = {width: 0, height: 0, dummy: "edge" as const, edgeObj: {v: "toString", w: "c"}};
             const nodeB = {width: 0, height: 0, dummy: "edge" as const, edgeObj: {v: "constructor", w: "c"}};
 
-            expect(util.compareByOldOrder(oldNodes, nodeA, nodeB)).toBe(0);
+            expect(util.createOldOrderComparator(oldNodes)(nodeA, nodeB)).toBe(0);
         });
     });
 });
