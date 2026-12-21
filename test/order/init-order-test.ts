@@ -1,4 +1,5 @@
 import {Graph} from "../../lib/graph-lib";
+import {createOldOrderComparator} from "../../lib/util";
 import initOrder from "../../lib/order/init-order";
 
 describe("order/initOrder", () => {
@@ -55,13 +56,13 @@ describe("order/initOrder", () => {
         g.setPath(["a", "edgeB", "c"]);
         g.setPath(["a", "edgeA", "b"]);
 
-        const layering = initOrder(g, {
+        const layering = initOrder(g, createOldOrderComparator({
             a,
             b: target,
             c: target,
             previousA: {...edgeA, order: 0},
             previousB: {...edgeB, order: 1}
-        });
+        }));
 
         expect(layering[1]).toEqual(["edgeA", "edgeB"]);
     });

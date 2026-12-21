@@ -35,7 +35,8 @@ export default function order(graph: GraphType, opts: OrderOptions = {}, oldNode
     // Sort the last layer too: its initial order may split compound subgraphs.
     const upLayerGraphs = buildLayerGraphs(graph, util.range(maxRank, -1, -1), "outEdges");
 
-    let layering = initOrder(graph, oldNodes);
+    const compare = util.createOldOrderComparator(oldNodes);
+    let layering = initOrder(graph, compare);
     assignOrder(graph, layering);
 
     if (opts.disableOptimalOrderHeuristic) {
@@ -47,7 +48,7 @@ export default function order(graph: GraphType, opts: OrderOptions = {}, oldNode
 
     const constraints = opts.constraints || [];
     for (let i = 0, lastBest = 0; lastBest < 4; ++i, ++lastBest) {
-        sweepLayerGraphs(i % 2 ? downLayerGraphs : upLayerGraphs, i % 4 >= 2, constraints, oldNodes);
+        sweepLayerGraphs(i % 2 ? downLayerGraphs : upLayerGraphs, i % 4 >= 2, constraints, compare);
 
         layering = util.buildLayerMatrix(graph);
         const cc = crossCount(graph, layering);
@@ -99,13 +100,13 @@ function buildLayerGraphs(graph: GraphType, ranks: number[], relationship: "inEd
     });
 }
 
-function sweepLayerGraphs(layerGraphs: GraphType[], biasRight: boolean, constraints: OrderConstraint[], oldNodes: NodeCollection): void {
+function sweepLayerGraphs(layerGraphs: GraphType[], biasRight: boolean, constraints: OrderConstraint[], compare: util.OldOrderComparator): void {
     const cg = new Graph() as GraphType;
     layerGraphs.forEach(function (lg) {
         constraints.forEach(con => cg.setEdge(con.left, con.right));
 
         const root = (lg.graph() as { root: string }).root;
-        const sorted = sortSubgraph(lg, root, cg, oldNodes, biasRight);
+        const sorted = sortSubgraph(lg, root, cg, compare, biasRight);
         sorted.vs.forEach((v, i) => lg.node(v).order = i);
         addSubgraphConstraints(lg, cg, sorted.vs);
     });

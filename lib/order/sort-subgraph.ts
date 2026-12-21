@@ -1,7 +1,8 @@
 import barycenter from "./barycenter";
 import resolveConflicts, {ResolvedEntry} from "./resolve-conflicts";
 import sort from "./sort";
-import type {Graph, NodeCollection} from '../types';
+import type {Graph} from '../types';
+import type {OldOrderComparator} from "../util";
 
 interface SubgraphResult {
     vs: string[];
@@ -19,17 +20,12 @@ export default function sortSubgraph(
     graph: Graph,
     v: string,
     constraintGraph: Graph,
-    oldNodes?: NodeCollection | boolean,
+    compare?: OldOrderComparator | boolean,
     biasRight?: boolean
 ): SubgraphResult {
-    let resolvedOldNodes: NodeCollection = null;
-    let resolvedBiasRight: boolean | undefined = biasRight;
-
-    if (typeof oldNodes === "boolean") {
-        resolvedBiasRight = oldNodes;
-        resolvedOldNodes = null;
-    } else if (oldNodes !== undefined) {
-        resolvedOldNodes = oldNodes;
+    if (typeof compare === "boolean") {
+        biasRight = compare;
+        compare = undefined;
     }
 
     let movable = graph.children(v);
@@ -45,7 +41,7 @@ export default function sortSubgraph(
     const barycenters = barycenter(graph, movable);
     barycenters.forEach(entry => {
         if (graph.children(entry.v).length) {
-            const subgraphResult = sortSubgraph(graph, entry.v, constraintGraph, resolvedOldNodes, resolvedBiasRight);
+            const subgraphResult = sortSubgraph(graph, entry.v, constraintGraph, compare, biasRight);
             subgraphs.set(entry.v, subgraphResult);
             if (Object.hasOwn(subgraphResult, "barycenter")) {
                 mergeBarycenters(entry, subgraphResult);
@@ -86,7 +82,7 @@ export default function sortSubgraph(
         }
     }
 
-    const result = sort(entries, reversedPairs, resolvedOldNodes, graph, resolvedBiasRight);
+    const result = sort(entries, reversedPairs, compare, graph, biasRight);
 
     if (bl && br) {
         result.vs = [bl, result.vs, br].flat(1) as string[];
