@@ -507,12 +507,13 @@ function buildLayoutGraph(inputGraph: Graph<GraphLabel, NodeLabel, EdgeLabel>): 
  */
 function makeSpaceForEdgeLabels(g: Graph<GraphLabel, NodeLabel, EdgeLabel>): void {
     const graph = g.graph();
+    const rankDir = graph.rankdir?.toLowerCase();
     graph.ranksep! /= 2;
     g.edges().forEach(e => {
         const edge = g.edge(e);
         edge.minlen! *= 2;
         if ((edge.labelpos ?? "r").toLowerCase() !== "c") {
-            if (graph.rankdir === "TB" || graph.rankdir === "BT") {
+            if (rankDir === "tb" || rankDir === "bt") {
                 edge.width! += edge.labeloffset!;
             } else {
                 edge.height! += edge.labeloffset!;

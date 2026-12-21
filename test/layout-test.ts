@@ -106,7 +106,7 @@ describe("layout", () => {
     });
 
     describe("can apply an offset, with rankdir =", () => {
-        ["TB", "BT", "LR", "RL"].forEach(rankdir => {
+        ["TB", "BT", "LR", "RL", "tb", "bt"].forEach(rankdir => {
             it(rankdir, () => {
                 g.graph().nodesep = g.graph().edgesep = 10;
                 g.graph().rankdir = rankdir;
@@ -117,7 +117,7 @@ describe("layout", () => {
                 g.setEdge("c", "d", {width: 10, height: 10, labelpos: "r", labeloffset: 1000});
                 layout(g);
 
-                if (rankdir === "TB" || rankdir === "BT") {
+                if (rankdir.toUpperCase() === "TB" || rankdir.toUpperCase() === "BT") {
                     expect(g.edge("a", "b").x - g.edge("a", "b").points[0].x).toBe(-1000 - 10 / 2);
                     expect(g.edge("c", "d").x - g.edge("c", "d").points[0].x).toBe(1000 + 10 / 2);
                 } else {
