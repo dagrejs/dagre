@@ -4,7 +4,7 @@ import {alg} from "../graph-lib";
 import {simplify} from "../util";
 import type {Edge, EdgeLabel, Graph, GraphLabel, NodeLabel} from "../types";
 
-const {preorder, postorder} = alg;
+const {postorder} = alg;
 
 export default networkSimplex;
 
@@ -57,10 +57,12 @@ function networkSimplex(graph: Graph<GraphLabel, NodeLabel, EdgeLabel>): void {
     initLowLimValues(t);
     initCutValues(t, graph);
 
+    let edges: Edge[] | undefined;
     let e: Edge | undefined;
     let f: Edge;
     while ((e = leaveEdge(t))) {
-        f = enterEdge(t, graph, e);
+        edges ??= graph.edges();
+        f = enterEdge(t, graph, e, edges);
         exchangeEdges(t, graph, e, f);
     }
 }
@@ -173,7 +175,7 @@ function leaveEdge(tree: Graph<object, TreeNodeLabel, TreeEdgeLabel>): Edge | un
     });
 }
 
-function enterEdge(tree: Graph<object, TreeNodeLabel, TreeEdgeLabel>, graph: Graph<GraphLabel, NodeLabel, EdgeLabel>, edge: Edge): Edge {
+function enterEdge(tree: Graph<object, TreeNodeLabel, TreeEdgeLabel>, graph: Graph<GraphLabel, NodeLabel, EdgeLabel>, edge: Edge, edges: Edge[] = graph.edges()): Edge {
     let v: string = edge.v;
     let w: string = edge.w;
 
@@ -197,7 +199,7 @@ function enterEdge(tree: Graph<object, TreeNodeLabel, TreeEdgeLabel>, graph: Gra
         flip = true;
     }
 
-    const candidates: Edge[] = graph.edges().filter(edge => {
+    const candidates: Edge[] = edges.filter(edge => {
         return flip === isDescendant(tree, tree.node(edge.v), tailLabel) &&
             flip !== isDescendant(tree, tree.node(edge.w), tailLabel);
     });
@@ -211,38 +213,62 @@ function enterEdge(tree: Graph<object, TreeNodeLabel, TreeEdgeLabel>, graph: Gra
     });
 }
 
+/*
+ * Replaces the tree edge e with f. Only the part of the tree that changes gets
+ * new values: low and lim under the lowest common ancestor of f, cut values on
+ * the paths from e towards the root, and ranks in the subtree that e held. The
+ * tree must already have its low, lim and cut values.
+ */
 function exchangeEdges(t: Graph<object, TreeNodeLabel, TreeEdgeLabel>, g: Graph<GraphLabel, NodeLabel, EdgeLabel>, e: Edge, f: Edge): void {
-    const v: string = e.v;
-    const w: string = e.w;
-    t.removeEdge(v, w);
+    let ancestor: string = f.v;
+    while (!isDescendant(t, t.node(f.w), t.node(ancestor))) {
+        ancestor = t.node(ancestor).parent!;
+    }
+    const {low, parent} = t.node(ancestor);
+
+    t.removeEdge(e.v, e.w);
     t.setEdge(f.v, f.w, {});
-    initLowLimValues(t);
-    initCutValues(t, g);
-    updateRanks(t, g);
+    dfsAssignLowLim(t, new Set(parent !== undefined ? [parent] : []), low!, ancestor, parent);
+    updateCutValues(t, g, e, ancestor);
+    updateRanks(t, g, t.node(f.v).parent === f.w ? f.v : f.w);
 }
 
-function updateRanks(t: Graph<object, TreeNodeLabel, TreeEdgeLabel>, g: Graph<GraphLabel, NodeLabel, EdgeLabel>): void {
-    const root: string | undefined = t.nodes().find(v => {
-        const node = t.node(v);
-        return !node.parent;
-    });
-    if (!root) return;
-
-    let vs: string[] = preorder(t, [root]);
-    vs = vs.slice(1);
-    vs.forEach(v => {
-        const treeNode = t.node(v);
-        const parent: string = treeNode.parent!;
-        let edge: EdgeLabel | undefined = g.edge(v, parent);
-        let flipped: boolean = false;
-
-        if (!edge) {
-            edge = g.edge(parent, v);
-            flipped = true;
+function updateCutValues(t: Graph<object, TreeNodeLabel, TreeEdgeLabel>, g: Graph<GraphLabel, NodeLabel, EdgeLabel>, removed: Edge, ancestor: string): void {
+    // The two paths only meet at the ancestor, so each can go up on its own.
+    [removed.v, removed.w].forEach(v => {
+        for (; v !== ancestor; v = t.node(v).parent!) {
+            assignCutValue(t, g, v);
         }
-
-        g.node(v).rank = g.node(parent).rank! + (flipped ? edge!.minlen! : -edge!.minlen!);
     });
+
+    // Above the ancestor the exact values stay the same, only the rounding can change.
+    let child = ancestor;
+    let parent = t.node(child).parent;
+    while (parent !== undefined) {
+        const edge = t.edge(child, parent);
+        const before = edge.cutvalue;
+        assignCutValue(t, g, child);
+        if (edge.cutvalue === before) {
+            break;
+        }
+        child = parent;
+        parent = t.node(child).parent;
+    }
+}
+
+function updateRanks(t: Graph<object, TreeNodeLabel, TreeEdgeLabel>, g: Graph<GraphLabel, NodeLabel, EdgeLabel>, subtreeRoot: string): void {
+    const stack: string[] = [subtreeRoot];
+    while (stack.length) {
+        const v = stack.pop()!;
+        const parent: string = t.node(v).parent!;
+        const edge: EdgeLabel | undefined = g.edge(v, parent);
+        g.node(v).rank = g.node(parent).rank! + (edge ? -edge.minlen! : g.edge(parent, v).minlen!);
+        t.neighbors(v)!.forEach(w => {
+            if (w !== parent) {
+                stack.push(w);
+            }
+        });
+    }
 }
 
 /*

@@ -1,6 +1,7 @@
 import {Graph} from "../../lib/graph-lib";
 import networkSimplex from "../../lib/rank/network-simplex";
-import {longestPath,} from "../../lib/rank/util";
+import feasibleTree from "../../lib/rank/feasible-tree";
+import {longestPath, slack} from "../../lib/rank/util";
 import {normalizeRanks} from "../../lib/util";
 import {Edge} from "../../lib/types";
 
@@ -10,6 +11,14 @@ const calcCutValue = networkSimplex.calcCutValue;
 const leaveEdge = networkSimplex.leaveEdge;
 const enterEdge = networkSimplex.enterEdge;
 const exchangeEdges = networkSimplex.exchangeEdges;
+
+// Each edge in the spec is tail, head and weight.
+function setWeightedEdges(g: Graph, spec: string) {
+    const edges = spec.split(" ").map(edge => ({v: edge[0]!, w: edge[1]!, weight: Number(edge.slice(2))}));
+    g.setNodes(edges.flatMap(({v, w}) => [v, w]).sort());
+    edges.forEach(({v, w, weight}) => g.setEdge(v, w, {minlen: 1, weight}));
+    return edges;
+}
 
 describe("network simplex", () => {
     let g: Graph;
@@ -61,6 +70,19 @@ describe("network simplex", () => {
         expect(g.node("b").rank).toBe(1);
         expect(g.node("c").rank).toBe(1);
         expect(g.node("d").rank).toBe(2);
+    });
+
+    // A brute-force search gave the lengths.
+    it.each([
+        ["fa1 fb3 ac1 cg1 bd2 fh1 de1 ge3 fd3 bg3", 26],
+        ["fe1 fc2 fg1 ed1 eb2 ba3 gb3 cd1 ca2", 18],
+    ])("finds the shortest weighted length for %s", (spec, expected) => {
+        const edges = setWeightedEdges(g, spec);
+
+        ns(g);
+
+        const length = edges.reduce((sum, {v, w, weight}) => sum + weight * (g.node(w).rank - g.node(v).rank), 0);
+        expect(length).toBe(expected);
     });
 
     it("uses the minlen attribute on the edge", () => {
@@ -265,6 +287,7 @@ describe("network simplex", () => {
             t = gansnerTree;
             longestPath(g);
             initLowLimValues(t);
+            initCutValues(t, g);
 
             exchangeEdges(t, g, {v: "g", w: "h"}, {v: "a", w: "e"});
 
@@ -282,11 +305,36 @@ describe("network simplex", () => {
             expect(lims).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
         });
 
+        it.each([
+            ["ab4 bc4 ad3 de2 af2 dg1 bh7 bi4 fj1 cg5 hi6 cj1 fg1 eg4 fi1 ch4 bf3"],
+            ["ec0.1 ef0.7 fb0.3 bd0.7 da0.2 cb0.3"],
+            ["bd0.7 be0.7 ef0.2 ea0.1 ec0.2 dc0.1 fc0.1 ac0.1"],
+        ])("leaves the values of a full calculation for %s", spec => {
+            setWeightedEdges(g, spec);
+            longestPath(g);
+            t = feasibleTree(g);
+            initLowLimValues(t);
+            initCutValues(t, g);
+            const values = () => JSON.stringify([t.nodes().map(v => t.node(v)), t.edges().map(e => [e, t.edge(e)])]);
+
+            let e: Edge | undefined;
+            while ((e = leaveEdge(t))) {
+                exchangeEdges(t, g, e, enterEdge(t, g, e));
+                const updated = values();
+                initLowLimValues(t);
+                initCutValues(t, g);
+
+                expect(updated).toBe(values());
+                expect(t.edges().map(({v, w}) => slack(g, g.hasEdge(v, w) ? {v, w} : {v: w, w: v}))).toEqual(t.edges().map(() => 0));
+            }
+        });
+
         it("updates ranks", () => {
             g = gansnerGraph;
             t = gansnerTree;
             longestPath(g);
             initLowLimValues(t);
+            initCutValues(t, g);
 
             exchangeEdges(t, g, {v: "g", w: "h"}, {v: "a", w: "e"});
             normalizeRanks(g);
