@@ -269,6 +269,31 @@ describe("layout", () => {
         });
     });
 
+    describe("keeps a self loop between its node and the next one", () => {
+        ["TB", "BT", "LR", "RL"].forEach(rankdir => {
+            it("in rankdir = " + rankdir, () => {
+                g.graph().rankdir = rankdir;
+                g.setNode("a", {width: 200, height: 60});
+                g.setNode("b", {width: 120, height: 100});
+                g.setEdge("a", "a", {});
+                layout(g);
+                const horizontal = rankdir === "TB" || rankdir === "BT";
+                const [axis, size] = horizontal ? ["x", "width"] as const : ["y", "height"] as const;
+                const a = g.node("a");
+                const b = g.node("b");
+                const coords = g.edge("a", "a").points.map((point: { x: number, y: number }) => point[axis]);
+                const borderA = a[axis] + a[size] / 2;
+                const borderB = b[axis] - b[size] / 2;
+
+                // The loop starts and ends on the border of its own node.
+                expect(coords[0]).toBeCloseTo(borderA);
+                expect(coords[coords.length - 1]).toBeCloseTo(borderA);
+                expect(Math.min(...coords)).toBeCloseTo(borderA);
+                expect(Math.max(...coords)).toBeLessThan(borderB);
+            });
+        });
+    });
+
     it("can layout a graph with subgraphs", () => {
         // To be expanded, this primarily ensures nothing blows up for the moment.
         g.setNode("a", {width: 50, height: 50});
