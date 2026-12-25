@@ -620,7 +620,6 @@ function translateGraph(g: Graph<GraphLabel, NodeLabel, EdgeLabel>): void {
 
 function assignNodeIntersects(g: Graph<GraphLabel, NodeLabel, EdgeLabel>): void {
     g.edges().forEach(e => {
-        if (e.v === e.w) return; // self-loops already have their full spline from positionSelfEdges
         const edge = g.edge(e);
         const nodeV = g.node(e.v);
         const nodeW = g.node(e.w);
@@ -741,52 +740,24 @@ function insertSelfEdges(g: Graph<GraphLabel, NodeLabel, EdgeLabel>): void {
 function positionSelfEdges(g: Graph<GraphLabel, NodeLabel, EdgeLabel>): void {
     g.nodes().forEach(v => {
         const node = g.node(v);
-        const valid = (val: unknown) => typeof val === 'number' && isFinite(val);
         if (node.dummy === "selfedge") {
             const selfEdgeNode = node as unknown as SelfEdgeNodeLabel & { edgeLabel: EdgeLabel };
             const selfNode = g.node(selfEdgeNode.e.v);
-            const xVal = valid(selfNode?.x) ? selfNode.x! : 0;
-            const yVal = valid(selfNode?.y) ? selfNode.y! : 0;
-            const widthVal = valid(selfNode?.width) ? selfNode.width! : 0;
-            const heightVal = valid(selfNode?.height) ? selfNode.height! : 0;
-            const nodeX = valid(node.x) ? node.x! : xVal;
-            const nodeY = valid(node.y) ? node.y! : yVal;
-            const dx = widthVal / 2;
-            const dy = heightVal / 2;
-            selfEdgeNode.edgeLabel.points = [
-                {x: nodeX + dx, y: nodeY - dy},
-                {x: nodeX + dx, y: nodeY - dy},
-                {x: nodeX,      y: nodeY},
-                {x: nodeX - dx, y: nodeY + dy},
-                {x: nodeX - dx, y: nodeY + dy},
-                {x: nodeX,      y: nodeY},
-                {x: nodeX,      y: nodeY}
-            ];
-            selfEdgeNode.edgeLabel.x = nodeX;
-            selfEdgeNode.edgeLabel.y = nodeY;
+            const x = selfNode.x! + selfNode.width / 2;
+            const y = selfNode.y!;
+            const dx = node.x! - x;
+            const dy = selfNode.height / 2;
             g.setEdge(selfEdgeNode.e, selfEdgeNode.edgeLabel);
             g.removeNode(v);
-        } else if (node && Array.isArray((node as ExtendedNodeLabel).selfEdges)) {
-            // If node has selfEdges but no dummy node was created, ensure points is a 7-point spline centered on node
-            ((node as ExtendedNodeLabel).selfEdges as Array<{label: EdgeLabel}>).forEach((selfEdge: {label: EdgeLabel}) => {
-                if (!Array.isArray(selfEdge.label.points) || selfEdge.label.points.length !== 7) {
-                    const xVal = valid(node.x) ? node.x! : 0;
-                    const yVal = valid(node.y) ? node.y! : 0;
-                    const widthVal = valid(node.width) ? node.width! : 0;
-                    const heightVal = valid(node.height) ? node.height! : 0;
-                    const dx = widthVal / 2;
-                    const dy = heightVal / 2;
-                    selfEdge.label.points = [
-                        {x: xVal + dx, y: yVal - dy},
-                        {x: xVal + dx, y: yVal - dy},
-                        {x: xVal,      y: yVal},
-                        {x: xVal - dx, y: yVal + dy},
-                        {x: xVal - dx, y: yVal + dy},
-                        {x: xVal,      y: yVal},
-                        {x: xVal,      y: yVal}
-                    ];
-                }
-            });
+            selfEdgeNode.edgeLabel.points = [
+                {x: x + 2 * dx / 3, y: y - dy},
+                {x: x + 5 * dx / 6, y: y - dy},
+                {x: x + dx, y: y},
+                {x: x + 5 * dx / 6, y: y + dy},
+                {x: x + 2 * dx / 3, y: y + dy}
+            ];
+            selfEdgeNode.edgeLabel.x = node.x;
+            selfEdgeNode.edgeLabel.y = node.y;
         }
     });
 }
