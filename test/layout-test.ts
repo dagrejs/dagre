@@ -324,6 +324,60 @@ describe("layout", () => {
         });
     });
 
+    it.each([undefined, "BT"])("lays out a nested cluster with rankdir %s inside an LR cluster", rankdir => {
+        g.setNode("outer", {rankdir: "LR"});
+        g.setNode("inner", {rankdir});
+        g.setParent("inner", "outer");
+        for (const id of ["a", "b", "c"]) {
+            g.setNode(id, {width: 40, height: 20});
+            g.setParent(id, id === "c" ? "outer" : "inner");
+        }
+        g.setEdge("a", "b", {}, "internal");
+        g.setEdge("b", "c");
+
+        const nodes = g.nodes();
+        const edges = g.edges();
+        layout(g);
+
+        for (const id of ["inner", "a", "b", "c"]) {
+            const child = g.node(id);
+            const parent = g.node(g.parent(id)!);
+            expect(Math.abs(child.x - parent.x) + child.width / 2).toBeLessThanOrEqual(parent.width / 2);
+            expect(Math.abs(child.y - parent.y) + child.height / 2).toBeLessThanOrEqual(parent.height / 2);
+        }
+        expect(g.nodes()).toEqual(nodes);
+        expect(g.edges()).toEqual(edges);
+        expect(g.parent("inner")).toBe("outer");
+        const a = g.node("a"), b = g.node("b"), c = g.node("c");
+        if (rankdir === "BT") {
+            expect(a.y).toBeGreaterThan(b.y);
+        } else {
+            expect(a.x).toBeLessThan(b.x);
+        }
+        expect(b.x).toBeLessThan(c.x);
+        expect(g.edge("a", "b", "internal").points.length).toBeGreaterThanOrEqual(2);
+        const points = g.edge("b", "c").points;
+        const start = points[0];
+        expect(Math.max(Math.abs(start.x - b.x) / b.width, Math.abs(start.y - b.y) / b.height)).toBeCloseTo(0.5);
+        expect(points[points.length - 1].x).toBe(c.x - c.width / 2);
+    });
+
+    it("routes from an unsized descendant through an intermediate cluster", () => {
+        g.setNode("outer", {rankdir: "LR"});
+        g.setNode("group", {}).setParent("group", "outer");
+        g.setNode("inner", {rankdir: "TB"}).setParent("inner", "group");
+        g.setNode("a", {}).setParent("a", "inner");
+        g.setNode("b", {}).setParent("b", "inner");
+        g.setNode("c", {width: 40, height: 20}).setParent("c", "outer");
+        g.setPath(["a", "b", "c"]);
+
+        layout(g);
+
+        expect(g.node("inner").height).toBeGreaterThan(0);
+        expect(g.node("a").y).toBeLessThan(g.node("b").y);
+        expect(g.edge("b", "c").points[0]).toEqual({x: g.node("b").x, y: g.node("b").y});
+    });
+
     describe("edge routes inside a cluster with its own direction", () => {
         ["TB", "BT", "LR", "RL"].forEach(rankdir => {
             it.each([undefined, "internal"])(rankdir + " with edge name %s", name => {
