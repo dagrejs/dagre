@@ -292,11 +292,11 @@ function horizontalCompaction(
     // coordinates. The second sweep removes unused space by moving blocks to the
     // greatest coordinates without violating separation.
     const xs: PositionMap = Object.create(null);
-    const blockG: Graph<NodeLabel, EdgeLabel, number> = buildBlockGraph(graph, layering, root, reverseSep);
+    const blockG: BlockGraph = buildBlockGraph(graph, layering, root, reverseSep);
     const borderType: string = reverseSep ? "borderLeft" : "borderRight";
 
-    function iterate(setXsFunc: (elem: string) => void, nextNodesFunc: (elem: string) => string[]): void {
-        const stack: string[] = blockG.nodes().slice(); // Create a copy of the node list.
+    function iterate(setXsFunc: (elem: string) => void, nextNodes: { [key: string]: { [key: string]: number } }): void {
+        const stack: string[] = Object.keys(blockG.preds);
         const visited = new Set<string>();
         let elem: string | undefined = stack.pop();
 
@@ -306,9 +306,9 @@ function horizontalCompaction(
             } else {
                 visited.add(elem);
                 // Put the element back into the stack, so that we can process it
-                // again after all of the `nextNodesFunc` items are processed.
+                // again after all of the next nodes are processed.
                 stack.push(elem);
-                for (const nextElem of nextNodesFunc(elem)) {
+                for (const nextElem of Object.keys(nextNodes[elem]!)) {
                     stack.push(nextElem);
                 }
             }
@@ -319,28 +319,20 @@ function horizontalCompaction(
 
     // First pass, assign smallest coordinates
     function pass1(elem: string): void {
-        const inEdges = blockG.inEdges(elem);
-        if (inEdges) {
-            xs[elem] = inEdges.reduce((acc, e) => {
-                const xsV = xs[e.v] ?? 0;
-                const edgeWeight = blockG.edge(e);
-                return Math.max(acc, xsV + (edgeWeight !== undefined ? edgeWeight : 0));
-            }, 0);
-        } else {
-            xs[elem] = 0;
+        const preds = blockG.preds[elem]!;
+        let max = 0;
+        for (const u in preds) {
+            max = Math.max(max, (xs[u] ?? 0) + preds[u]!);
         }
+        xs[elem] = max;
     }
 
     // Second pass, assign greatest coordinates
     function pass2(elem: string): void {
-        const outEdges = blockG.outEdges(elem);
+        const succs = blockG.succs[elem]!;
         let min = Number.POSITIVE_INFINITY;
-        if (outEdges) {
-            min = outEdges.reduce((acc, e) => {
-                const xsW = xs[e.w];
-                const edgeWeight = blockG.edge(e);
-                return Math.min(acc, (xsW !== undefined ? xsW : 0) - (edgeWeight !== undefined ? edgeWeight : 0));
-            }, Number.POSITIVE_INFINITY);
+        for (const w in succs) {
+            min = Math.min(min, (xs[w] ?? 0) - succs[w]!);
         }
 
         const node = graph.node(elem) as NodeLabel;
@@ -349,16 +341,8 @@ function horizontalCompaction(
         }
     }
 
-    function predecessorsWrapper(elem: string): string[] {
-        return blockG.predecessors(elem) || [];
-    }
-
-    function successorsWrapper(elem: string): string[] {
-        return blockG.successors(elem) || [];
-    }
-
-    iterate(pass1, predecessorsWrapper);
-    iterate(pass2, successorsWrapper);
+    iterate(pass1, blockG.preds);
+    iterate(pass2, blockG.succs);
 
     // Assign x coordinates to all nodes
     Object.keys(align).forEach(v => {
@@ -371,14 +355,22 @@ function horizontalCompaction(
     return xs;
 }
 
+// Block graph as plain adjacency maps: preds[w][u] and succs[u][w] hold the
+// separation weight of edge u -> w. Key insertion order matches graphlib's
+// nodes()/predecessors()/successors() order.
+type BlockGraph = {
+    preds: { [key: string]: { [key: string]: number } },
+    succs: { [key: string]: { [key: string]: number } }
+};
 
 function buildBlockGraph(
     graph: Graph<GraphLabel, NodeLabel, EdgeLabel>,
     layering: string[][],
     root: { [key: string]: string },
     reverseSep: boolean
-): Graph<NodeLabel, EdgeLabel, number> {
-    const blockGraph = new Graph<NodeLabel, EdgeLabel, number>();
+): BlockGraph {
+    const preds: { [key: string]: { [key: string]: number } } = Object.create(null);
+    const succs: { [key: string]: { [key: string]: number } } = Object.create(null);
     const graphLabel: GraphLabel = graph.graph();
     const sepFn: (g: Graph<GraphLabel, NodeLabel, EdgeLabel>, v: string, u: string) => number = sep(graphLabel.nodesep!, graphLabel.edgesep!, reverseSep);
 
@@ -387,12 +379,18 @@ function buildBlockGraph(
         layer.forEach(v => {
             const vRoot = Object.hasOwn(root, v) ? root[v] : undefined;
             if (vRoot !== undefined) {
-                blockGraph.setNode(vRoot);
+                if (!(vRoot in preds)) {
+                    preds[vRoot] = Object.create(null);
+                    succs[vRoot] = Object.create(null);
+                }
                 if (u !== undefined) {
                     const uRoot = Object.hasOwn(root, u) ? root[u] : undefined;
                     if (uRoot !== undefined) {
-                        const prevMax: number | undefined = blockGraph.edge(uRoot, vRoot);
-                        blockGraph.setEdge(uRoot, vRoot, Math.max(sepFn(graph, v, u), prevMax || 0));
+                        const vPreds = preds[vRoot]!;
+                        const prevMax: number | undefined = vPreds[uRoot];
+                        const weight = Math.max(sepFn(graph, v, u), prevMax || 0);
+                        vPreds[uRoot] = weight;
+                        succs[uRoot]![vRoot] = weight;
                     }
                 }
                 u = v;
@@ -400,7 +398,7 @@ function buildBlockGraph(
         });
     });
 
-    return blockGraph;
+    return {preds, succs};
 }
 
 /*
