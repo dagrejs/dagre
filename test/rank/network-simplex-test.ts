@@ -90,6 +90,18 @@ describe("network simplex", () => {
         expect(g.node("g").rank).toBe(2);
     });
 
+    it("updates ranks after a tree exchange when the root id is empty", () => {
+        g.setPath(["", "b", "c", "d"]);
+        g.setEdge("", "e", {weight: 2, minlen: 1});
+        g.setEdge("e", "d");
+
+        ns(g);
+
+        expect(g.node("").rank).toBe(0);
+        expect(g.node("e").rank).toBe(1);
+        expect(g.node("d").rank).toBe(3);
+    });
+
     it("can handle multi-edges", () => {
         g.setPath(["a", "b", "c", "d"]);
         g.setEdge("a", "e", {weight: 2, minlen: 1});

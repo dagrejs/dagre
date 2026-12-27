@@ -156,7 +156,7 @@ function dfsAssignLowLim(tree: Graph<object, TreeNodeLabel, TreeEdgeLabel>, visi
 
     label.low = low;
     label.lim = nextLim++;
-    if (parent) {
+    if (parent !== undefined) {
         label.parent = parent;
     } else {
         // TODO should be able to remove this when we incrementally update low lim
@@ -224,9 +224,9 @@ function exchangeEdges(t: Graph<object, TreeNodeLabel, TreeEdgeLabel>, g: Graph<
 function updateRanks(t: Graph<object, TreeNodeLabel, TreeEdgeLabel>, g: Graph<GraphLabel, NodeLabel, EdgeLabel>): void {
     const root: string | undefined = t.nodes().find(v => {
         const node = t.node(v);
-        return !node.parent;
+        return node.parent === undefined;
     });
-    if (!root) return;
+    if (root === undefined) return;
 
     let vs: string[] = preorder(t, [root]);
     vs = vs.slice(1);
