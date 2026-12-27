@@ -1,5 +1,6 @@
 import * as acyclic from "./acyclic";
 import * as normalize from "./normalize";
+import {addClusterEndpoints, removeClusterEndpoints} from "./cluster-edges";
 import rank from "./rank";
 import * as util from "./util";
 import {normalizeRanks, removeEmptyRanks} from "./util";
@@ -368,6 +369,7 @@ function runLayout(
     const rawOldNodes = dynamic ? previous?.rawNodes ?? null : null;
     time("    makeSpaceForEdgeLabels", () => makeSpaceForEdgeLabels(g));
     time("    removeSelfEdges", () => removeSelfEdges(g));
+    const endpoints = time("    addClusterEndpoints", () => addClusterEndpoints(g));
     time("    acyclic", () => acyclic.run(g, oldGraph));
     time("    nestingGraph.run", () => nestingGraph.run(g));
     time("    rank", () => rank(util.asNonCompoundGraph(g)));
@@ -393,10 +395,11 @@ function runLayout(
     time("    normalize.undo", () => normalize.undo(g));
     time("    fixupEdgeLabelCoords", () => fixupEdgeLabelCoords(g));
     time("    undoCoordinateSystem", () => coordinateSystem.undo(g));
-    time("    translateGraph", () => translateGraph(g));
     time("    assignNodeIntersects", () => assignNodeIntersects(g));
     time("    reversePoints", () => reversePointsForReversedEdges(g));
     time("    acyclic.undo", () => acyclic.undo(g));
+    time("    removeClusterEndpoints", () => removeClusterEndpoints(g, endpoints));
+    time("    translateGraph", () => translateGraph(g));
 
     return {graph: g, rawNodes};
 }
@@ -533,7 +536,9 @@ function injectEdgeLabelProxies(g: Graph<GraphLabel, NodeLabel, EdgeLabel>): voi
         if (edge.width && edge.height) {
             const v = g.node(e.v);
             const w = g.node(e.w);
-            const label: Partial<NodeLabel> = {rank: (w.rank! - v.rank!) / 2 + v.rank!, e: e as unknown as number};
+            // Nesting constraints can put the midpoint between two integer ranks.
+            const rank = Math.floor((v.rank! + w.rank!) / 2);
+            const label: Partial<NodeLabel> = {rank, e: e as unknown as number};
             util.addDummyNode(g, "edge-proxy", label, "_ep");
         }
     });
