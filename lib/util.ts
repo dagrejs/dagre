@@ -122,6 +122,8 @@ function intersectRect(rect: NodeLabel, point: Point): Point {
     let w: number = rect.width / 2;
     let h: number = rect.height / 2;
 
+    // A point-sized endpoint can coincide with its first bend when ranksep is zero.
+    if (w === 0 && h === 0) return {x, y};
     if (!dx && !dy) {
         throw new Error("Not possible to find intersection inside of the rectangle");
     }
