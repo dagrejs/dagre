@@ -120,8 +120,10 @@ function buildState(graph: Graph, weightFn: WeightFunction): FASState {
         maxIn = Math.max(maxIn, wNode.in += weight);
     });
 
-    const buckets = range(maxOut + maxIn + 3).map(() => new List());
-    const zeroIdx = maxIn + 1;
+    const maxOutBucket = Math.ceil(maxOut);
+    const maxInBucket = Math.ceil(maxIn);
+    const buckets = range(maxOutBucket + maxInBucket + 3).map(() => new List());
+    const zeroIdx = maxInBucket + 1;
 
     fasGraph.nodes().forEach(v => {
         assignBucket(buckets, zeroIdx, fasGraph.node(v) as FASEntry);
@@ -136,7 +138,11 @@ function assignBucket(buckets: List[], zeroIdx: number, entry: FASEntry): void {
     } else if (!entry.in) {
         buckets[buckets.length - 1]?.enqueue(entry);
     } else {
-        buckets[entry.out - entry.in + zeroIdx]?.enqueue(entry);
+        const idx = Math.max(
+            1,
+            Math.min(buckets.length - 2, Math.floor(entry.out - entry.in + zeroIdx))
+        );
+        buckets[idx]?.enqueue(entry);
     }
 }
 
