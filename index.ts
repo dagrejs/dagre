@@ -39,6 +39,8 @@ export const util = {time, notime};
 
 // Export types
 export type {
+    EdgeDirection,
+    LayoutAlgorithm,
     GraphLabel,
     NodeConfig,
     EdgeConfig,
