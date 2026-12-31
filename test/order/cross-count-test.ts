@@ -31,6 +31,15 @@ describe("crossCount", () => {
         expect(crossCount(g, [["a1", "a2"], ["b2", "b1"]])).toBe(6);
     });
 
+    it("excludes shared endpoints when a source visits its targets in reverse order", () => {
+        g.setEdge("a", "z", {weight: 2});
+        g.setEdge("a", "x", {weight: 3});
+        g.setEdge("b", "z", {weight: 5});
+        g.setEdge("b", "y", {weight: 7});
+        // Only a -> z and b -> y cross.
+        expect(crossCount(g, [["a", "b"], ["x", "y", "z"]])).toBe(14);
+    });
+
     it("calculates crossings across layers", () => {
         g.setPath(["a1", "b1", "c1"]);
         g.setPath(["a2", "b2", "c2"]);
