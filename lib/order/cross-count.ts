@@ -30,18 +30,8 @@ interface SouthEntry {
 }
 
 function twoLayerCrossCount(graph: Graph, northLayer: string[], southLayer: string[]): number {
-    // Sort all of the edges between the north and south layers by their position
-    // in the north layer and then the south. Map these edges to the position of
-    // their head in the south layer.
     const southPos = new Map<string, number>();
     southLayer.forEach((v, i) => southPos.set(v, i));
-    const southEntries: SouthEntry[] = northLayer.flatMap(v => {
-        const edges = graph.outEdges(v);
-        if (!edges) return [];
-        return edges.map(e => {
-            return {pos: southPos.get(e.w)!, weight: graph.edge(e).weight};
-        }).sort((a, b) => a.pos - b.pos);
-    });
 
     // Build the accumulator tree
     let firstIndex = 1;
@@ -50,21 +40,32 @@ function twoLayerCrossCount(graph: Graph, northLayer: string[], southLayer: stri
     firstIndex -= 1;
     const tree = new Array(treeSize).fill(0);
 
-    // Calculate the weighted crossings
+    // Process one source at a time. Sorting its targets keeps edges with a
+    // shared source from counting as crossings without retaining the whole layer.
     let cc = 0;
-    southEntries.forEach((entry: SouthEntry) => {
-        let index = entry.pos + firstIndex;
-        tree[index] += entry.weight;
-        let weightSum = 0;
-        while (index > 0) {
-            if (index % 2) {
-                weightSum += tree[index + 1];
-            }
-            index = (index - 1) >> 1;
+    for (const v of northLayer) {
+        const edges = graph.outEdges(v);
+        if (!edges) continue;
+        const entries: SouthEntry[] = edges.map(e => ({
+            pos: southPos.get(e.w)!,
+            weight: graph.edge(e).weight
+        }));
+        entries.sort((a, b) => a.pos - b.pos);
+
+        for (const entry of entries) {
+            let index = entry.pos + firstIndex;
             tree[index] += entry.weight;
+            let weightSum = 0;
+            while (index > 0) {
+                if (index % 2) {
+                    weightSum += tree[index + 1];
+                }
+                index = (index - 1) >> 1;
+                tree[index] += entry.weight;
+            }
+            cc += entry.weight * weightSum;
         }
-        cc += entry.weight * weightSum;
-    });
+    }
 
     return cc;
 }
