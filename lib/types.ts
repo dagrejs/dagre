@@ -58,11 +58,16 @@ export interface NodeLabel {
     [key: string]: unknown;
 }
 
+export type EdgeDirection = 'auto' | 'vertical' | 'horizontal';
+export type LayoutAlgorithm = 'layered' | 'hybrid';
+
 // Edge label with all possible properties used during layout
 export interface EdgeLabel {
     points?: Point[];
     width?: number;
     height?: number;
+    /** In hybrid layouts, "auto" uses rankdir; vertical and horizontal force that direction. */
+    direction?: EdgeDirection;
     minlen?: number;
     weight?: number;
     labelpos?: 'l' | 'c' | 'r';
@@ -114,6 +119,8 @@ export interface NodeConfig {
 }
 
 export interface EdgeConfig {
+    /** Forced direction in hybrid layouts; "auto" follows the graph's rankdir. */
+    direction?: EdgeDirection;
     minlen?: number;
     weight?: number;
     width?: number;
@@ -129,6 +136,8 @@ export interface OrderOptions {
 }
 
 export interface LayoutConfig extends OrderOptions {
+    /** Selects the standard layered algorithm or the mixed-axis hybrid algorithm. */
+    algorithm?: LayoutAlgorithm;
     useDynamic?: boolean;
     corePath?: string[];
 }

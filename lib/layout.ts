@@ -10,6 +10,7 @@ import * as coordinateSystem from "./coordinate-system";
 import order from "./order";
 import {position} from "./position";
 import {Graph} from "./graph-lib";
+import hybridLayout from "./hybrid-layout";
 import type {Edge, EdgeLabel, GraphLabel, LayoutOptions, NodeCollection, NodeLabel, Point} from "./types";
 
 interface SelfEdge {
@@ -55,8 +56,13 @@ const previousLayouts = new WeakMap<Graph<GraphLabel, NodeLabel, EdgeLabel>, Pre
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function layout<G = any, N = any, E = any>(g: Graph<G, N, E>, opts: LayoutOptions = {}): Graph<G, N, E> {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    recursiveClusterLayout(g as any, util.notime, opts);
+    if (opts.algorithm === 'hybrid') {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        hybridLayout(g as any, opts, seedGraph => recursiveClusterLayout(seedGraph, util.notime, opts));
+    } else {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        recursiveClusterLayout(g as any, util.notime, opts);
+    }
     return g;
 }
 
