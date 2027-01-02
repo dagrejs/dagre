@@ -325,6 +325,18 @@ describe("position/bk", () => {
             expect(xs.b).toBe(100 / 2 + 100 + 200 / 2);
         });
 
+        it("separates adjacent nodes when a block root ID is empty", () => {
+            const root = {"": "", b: "b"};
+            const align = {"": "", b: "b"};
+            g.graph().nodesep = 100;
+            g.setNode("", {rank: 0, order: 0, width: 100});
+            g.setNode("b", {rank: 0, order: 1, width: 200});
+
+            const xs = horizontalCompaction(g, buildLayerMatrix(g), root, align, false);
+            expect(xs[""]).toBe(0);
+            expect(xs.b).toBe(100 / 2 + 100 + 200 / 2);
+        });
+
         it("separates adjacent edges by specified node separation", () => {
             const root = {a: "a", b: "b"};
             const align = {a: "a", b: "b"};
