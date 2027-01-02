@@ -7,6 +7,8 @@ interface SortEntry {
     i: number;
     barycenter?: number;
     weight?: number;
+    leafCount?: number;
+    firstLeaf?: string;
 }
 
 interface SortResult {
@@ -50,14 +52,14 @@ export default function sort(
 
     // re-inserts the links, that are already in sortable but reversed, next to its reverse counterpart
     for (const [key, value] of Object.entries(resolvedReversedPairs)) {
-        const keyIndex = sortable.findIndex(entry => entry.vs[0] === key);
+        const keyIndex = sortable.findIndex(entry => (entry.firstLeaf ?? entry.vs[0]) === key);
         sortable.splice(keyIndex + 1, 0, value);
     }
 
     vsIndex = consumeUnsortable(vs, unsortable, vsIndex);
 
     sortable.forEach(entry => {
-        vsIndex += entry.vs.length;
+        vsIndex += entry.leafCount ?? entry.vs.length;
         vs.push(entry.vs);
         sum += entry.barycenter! * entry.weight!;
         weight += entry.weight!;
@@ -90,9 +92,11 @@ function compareWithOldOrder(graph: Graph | null, oldNodes: NodeCollection, bias
             return 1;
         }
 
-        if (graph && (typeof entryV.vs[0] === "string" || typeof entryW.vs[0] === "string")) {
-            const nodeV = graph.node(entryV.vs[0]!);
-            const nodeW = graph.node(entryW.vs[0]!);
+        const firstV = entryV.firstLeaf ?? entryV.vs[0];
+        const firstW = entryW.firstLeaf ?? entryW.vs[0];
+        if (graph && (typeof firstV === "string" || typeof firstW === "string")) {
+            const nodeV = graph.node(firstV!);
+            const nodeW = graph.node(firstW!);
             const byOldOrder = util.compareByOldOrder(oldNodes, nodeV, nodeW);
             if (byOldOrder !== 0) {
                 return byOldOrder;
