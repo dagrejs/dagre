@@ -589,6 +589,12 @@ function translateGraph(g: Graph<GraphLabel, NodeLabel, EdgeLabel>): void {
         if (Object.hasOwn(edge, "x")) {
             getExtremes(edge);
         }
+        edge.points!.forEach(p => {
+            minX = Math.min(minX, p.x);
+            maxX = Math.max(maxX, p.x);
+            minY = Math.min(minY, p.y);
+            maxY = Math.max(maxY, p.y);
+        });
     });
 
     minX -= marginX;
