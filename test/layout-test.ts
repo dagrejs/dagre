@@ -424,6 +424,27 @@ describe("layout", () => {
                     expect(g.node("a").y).toBe(200 / 2);
                 });
 
+                it("includes points of an unlabeled long edge and the graph margins", () => {
+                    g.graph().marginx = 5;
+                    g.graph().marginy = 5;
+                    ["a", "b", "c"].forEach(v => g.setNode(v, {width: 20, height: 30}));
+                    g.setEdge("a", "b", {});
+                    g.setEdge("a", "c", {});
+                    g.setEdge("b", "c", {});
+
+                    layout(g);
+
+                    const edge = g.edge("a", "c");
+                    const {width, height} = g.graph();
+                    expect(edge.points.length).toBeGreaterThan(2);
+                    edge.points.forEach(({x, y}: {x: number; y: number}) => {
+                        expect(x).toBeGreaterThanOrEqual(5);
+                        expect(x).toBeLessThanOrEqual(width - 5);
+                        expect(y).toBeGreaterThanOrEqual(5);
+                        expect(y).toBeLessThanOrEqual(height - 5);
+                    });
+                });
+
                 it("edge, labelpos = l", () => {
                     g.setNode("a", {width: 100, height: 100});
                     g.setNode("b", {width: 100, height: 100});
