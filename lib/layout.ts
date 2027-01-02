@@ -357,6 +357,179 @@ function updateClusterEdges(
     });
 }
 
+interface CollapsedWrapper {
+    id: string;
+    label: NodeLabel;
+}
+
+interface IsolatedWrapperSubgraph {
+    rootId: string;
+    subG: Graph<GraphLabel, NodeLabel, EdgeLabel>;
+    removedNodes: Array<{id: string, parent: string | undefined}>;
+    removedEdges: Array<{edge: Edge}>;
+}
+
+const DEEP_NON_ROOT_WRAPPER_THRESHOLD = 16;
+
+function buildProtectedNodeSet(opts: LayoutOptions): Set<string> {
+    const protectedIds = new Set<string>();
+    if (opts.constraints) {
+        for (const c of opts.constraints) {
+            protectedIds.add(c.left);
+            protectedIds.add(c.right);
+        }
+    }
+    if (opts.corePath) {
+        for (const v of opts.corePath) {
+            protectedIds.add(v);
+        }
+    }
+    return protectedIds;
+}
+
+function isCollapsibleWrapper(
+    g: Graph<GraphLabel, NodeLabel, EdgeLabel>,
+    v: string,
+    protectedIds: Set<string>
+): string | undefined {
+    const children = g.children(v);
+    if (children.length !== 1) return undefined;
+    const child = children[0]!;
+    if (g.children(child).length === 0) return undefined;
+    const node = g.node(v);
+    if (!node || node.rankdir !== undefined) return undefined;
+    if (protectedIds.has(v)) return undefined;
+    const incident = g.nodeEdges(v);
+    if (incident && incident.length > 0) return undefined;
+    return child;
+}
+
+function collapseSingleRootWrappers(
+    g: Graph<GraphLabel, NodeLabel, EdgeLabel>,
+    protectedIds: Set<string>
+): CollapsedWrapper[] {
+    const collapsed: CollapsedWrapper[] = [];
+    while (g.children().length === 1) {
+        const root = g.children()[0]!;
+        const child = isCollapsibleWrapper(g, root, protectedIds);
+        if (!child) break;
+        collapsed.push({id: root, label: g.node(root)});
+        g.setParent(child, undefined);
+        g.removeNode(root);
+    }
+    return collapsed;
+}
+
+function collectSubtreeNodes(g: Graph<GraphLabel, NodeLabel, EdgeLabel>, root: string): Set<string> {
+    const result = new Set<string>([root]);
+    const stack: string[] = [root];
+    while (stack.length > 0) {
+        const curr = stack.pop()!;
+        const children = g.children(curr);
+        for (let i = 0; i < children.length; ++i) {
+            const c = children[i]!;
+            if (!result.has(c)) {
+                result.add(c);
+                stack.push(c);
+            }
+        }
+    }
+    return result;
+}
+
+function isolateDeepNonRootWrapperChains(
+    g: Graph<GraphLabel, NodeLabel, EdgeLabel>,
+    time: <T>(name: string, fn: () => T) => T,
+    opts: LayoutOptions,
+    protectedIds: Set<string>
+): IsolatedWrapperSubgraph[] {
+    const isolated: IsolatedWrapperSubgraph[] = [];
+    const visited = new Set<string>();
+
+    const walk = (parentId?: string): void => {
+        const children = parentId === undefined ? g.children() : g.children(parentId);
+        for (const v of children) {
+            if (visited.has(v)) continue;
+            // Measure length of any single-child wrapper chain starting at v.
+            let curr: string | undefined = v;
+            let chainLen = 0;
+            while (curr !== undefined) {
+                const next = isCollapsibleWrapper(g, curr, protectedIds);
+                if (!next) break;
+                chainLen++;
+                curr = next;
+            }
+            if (chainLen >= DEEP_NON_ROOT_WRAPPER_THRESHOLD) {
+                const subtree = collectSubtreeNodes(g, v);
+                let hasBlocker = false;
+                for (const u of subtree) {
+                    if (protectedIds.has(u)) {
+                        hasBlocker = true;
+                        break;
+                    }
+                    const edges = g.nodeEdges(u);
+                    if (!edges) continue;
+                    for (const e of edges) {
+                        if (!subtree.has(e.v) || !subtree.has(e.w)) {
+                            hasBlocker = true;
+                            break;
+                        }
+                    }
+                    if (hasBlocker) break;
+                }
+                if (!hasBlocker) {
+                    const subG = new Graph<GraphLabel, NodeLabel, EdgeLabel>({multigraph: true, compound: true});
+                    subG.setGraph({...g.graph(), marginx: 0, marginy: 0});
+                    const removedNodes: Array<{id: string, parent: string | undefined}> = [];
+                    const removedEdges: Array<{edge: Edge}> = [];
+                    const seenEdges = new Set<Edge>();
+
+                    for (const u of subtree) {
+                        visited.add(u);
+                        subG.setNode(u, {...g.node(u)});
+                    }
+                    for (const u of subtree) {
+                        if (u !== v) {
+                            const p = g.parent(u) as string | undefined;
+                            if (p !== undefined) subG.setParent(u, p);
+                            removedNodes.push({id: u, parent: p});
+                        }
+                        const edges = g.outEdges(u);
+                        if (edges) {
+                            for (const e of edges) {
+                                if (!seenEdges.has(e)) {
+                                    seenEdges.add(e);
+                                    subG.setEdge(e, {...g.edge(e)});
+                                    removedEdges.push({edge: e});
+                                }
+                            }
+                        }
+                    }
+
+                    // Remove descendants from outer graph (leaving v as a sized placeholder node).
+                    for (const {id} of removedNodes) {
+                        g.removeNode(id);
+                    }
+
+                    runLayout(subG, time, opts, null);
+                    const subRoot = subG.node(v);
+                    const outerRoot = g.node(v);
+                    outerRoot.width = subRoot.width;
+                    outerRoot.height = subRoot.height;
+                    isolated.push({rootId: v, subG, removedNodes, removedEdges});
+                    continue;
+                }
+            }
+            if (g.children(v).length > 0) {
+                walk(v);
+            }
+        }
+    };
+
+    walk(undefined);
+    return isolated;
+}
+
 function runLayout(
     g: Graph<GraphLabel, NodeLabel, EdgeLabel>,
     time: <T>(name: string, fn: () => T) => T,
@@ -366,6 +539,14 @@ function runLayout(
     const dynamic = opts?.useDynamic !== false;
     const oldGraph = dynamic ? previous?.graph ?? null : null;
     const rawOldNodes = dynamic ? previous?.rawNodes ?? null : null;
+    const origRanksep = g.graph().ranksep!;
+    const origEdgesep = g.graph().edgesep!;
+    const ranker: unknown = g.graph().ranker;
+    const hasCustomRanker = ranker === "none" || typeof ranker === "function";
+    const protectedIds = buildProtectedNodeSet(opts);
+    const collapsedWrappers = hasCustomRanker ? [] : collapseSingleRootWrappers(g, protectedIds);
+    const isolatedWrappers = hasCustomRanker ? [] : isolateDeepNonRootWrapperChains(g, time, opts, protectedIds);
+
     time("    makeSpaceForEdgeLabels", () => makeSpaceForEdgeLabels(g));
     time("    removeSelfEdges", () => removeSelfEdges(g));
     time("    acyclic", () => acyclic.run(g, oldGraph));
@@ -385,18 +566,85 @@ function runLayout(
     time("    adjustCoordinateSystem", () => coordinateSystem.adjust(g));
     time("    position", () => position(g, opts.corePath));
     time("    positionSelfEdges", () => positionSelfEdges(g));
-    const rawNodes: NodeCollection = Object.assign(
-        Object.create(null),
-        JSON.parse(JSON.stringify((g as unknown as { _nodes: NodeCollection })._nodes))
-    );
+    const rawNodes: Record<string, NodeLabel> = Object.create(null);
+    const internalNodes = (g as unknown as { _nodes?: Record<string, NodeLabel> })._nodes;
+    if (internalNodes) {
+        for (const v of Object.keys(internalNodes)) {
+            const n = internalNodes[v];
+            if (!n || n.dummy === "border") continue;
+            rawNodes[v] = n.edgeObj
+                ? {...n, edgeObj: {...n.edgeObj}}
+                : {...n};
+        }
+    }
     time("    removeBorderNodes", () => removeBorderNodes(g));
     time("    normalize.undo", () => normalize.undo(g));
     time("    fixupEdgeLabelCoords", () => fixupEdgeLabelCoords(g));
     time("    undoCoordinateSystem", () => coordinateSystem.undo(g));
+
+    if (collapsedWrappers.length > 0) {
+        const k = collapsedWrappers.length;
+        const rankdir = (g.graph().rankdir ?? "TB").toUpperCase();
+        const isHorizontal = rankdir === "LR" || rankdir === "RL";
+        const dw = isHorizontal ? origRanksep : 2 * origEdgesep;
+        const dh = isHorizontal ? 2 * origEdgesep : origRanksep;
+        g.nodes().forEach(v => {
+            const node = g.node(v);
+            if (typeof node.rank === "number") {
+                node.rank += k;
+            }
+        });
+        const innerId = g.children()[0]!;
+        const innerNode = g.node(innerId);
+        let childId = innerId;
+        for (let i = k - 1; i >= 0; --i) {
+            const {id, label} = collapsedWrappers[i]!;
+            const level = k - i;
+            label.width = innerNode.width + level * dw;
+            label.height = innerNode.height + level * dh;
+            label.x = innerNode.x;
+            label.y = innerNode.y;
+            g.setNode(id, label);
+            g.setParent(childId, id);
+            childId = id;
+        }
+    }
+
     time("    translateGraph", () => translateGraph(g));
     time("    assignNodeIntersects", () => assignNodeIntersects(g));
     time("    reversePoints", () => reversePointsForReversedEdges(g));
     time("    acyclic.undo", () => acyclic.undo(g));
+
+    for (const {rootId, subG, removedNodes, removedEdges} of isolatedWrappers) {
+        const outerRoot = g.node(rootId);
+        const subRoot = subG.node(rootId);
+        const dx = outerRoot.x! - subRoot.x!;
+        const dy = outerRoot.y! - subRoot.y!;
+        outerRoot.rank = subRoot.rank;
+        outerRoot.order = subRoot.order;
+        for (const {id} of removedNodes) {
+            const subNode = subG.node(id);
+            const restored: NodeLabel = {...subNode};
+            if (typeof restored.x === "number") restored.x += dx;
+            if (typeof restored.y === "number") restored.y += dy;
+            g.setNode(id, restored);
+        }
+        for (const {id, parent} of removedNodes) {
+            if (parent !== undefined) g.setParent(id, parent);
+        }
+        for (const {edge} of removedEdges) {
+            const subEdge = subG.edge(edge);
+            const restoredEdge: EdgeLabel = {
+                ...subEdge,
+                points: subEdge.points?.map(p => ({x: p.x + dx, y: p.y + dy})),
+            };
+            if (Object.hasOwn(subEdge, "x")) {
+                restoredEdge.x = subEdge.x! + dx;
+                restoredEdge.y = subEdge.y! + dy;
+            }
+            g.setEdge(edge, restoredEdge);
+        }
+    }
 
     return {graph: g, rawNodes};
 }

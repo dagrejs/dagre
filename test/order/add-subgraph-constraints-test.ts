@@ -70,4 +70,31 @@ describe("order/addSubgraphConstraints", () => {
             {v: "valueOf", w: "isPrototypeOf"}
         ]);
     });
+
+    it("preserves exact constraints for non-contiguous interleaved multi-level subgraphs", () => {
+        // Tree: r1 -> m1 -> l1 (a), r1 -> m2 -> l2 (c, e), r2 -> m3 -> l3 (b, d)
+        const vs = ["a", "b", "c", "d", "e"];
+        vs.forEach(v => graph.setNode(v));
+        graph.setParent("m1", "r1");
+        graph.setParent("l1", "m1");
+        graph.setParent("a", "l1");
+        graph.setParent("m2", "r1");
+        graph.setParent("l2", "m2");
+        graph.setParent("c", "l2");
+        graph.setParent("e", "l2");
+        graph.setParent("m3", "r2");
+        graph.setParent("l3", "m3");
+        graph.setParent("b", "l3");
+        graph.setParent("d", "l3");
+
+        addSubgraphConstraints(graph, constraintGraph, vs);
+        const edges = constraintGraph
+            .edges()
+            .sort((a, b) => a.v.localeCompare(b.v) || a.w.localeCompare(b.w));
+        expect(edges).toEqual([
+            {v: "m1", w: "m2"},
+            {v: "r1", w: "r2"},
+            {v: "r2", w: "r1"}
+        ]);
+    });
 });

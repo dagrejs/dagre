@@ -102,9 +102,9 @@ function findType2Conflicts(graph: Graph<GraphLabel, NodeLabel, EdgeLabel>, laye
     }
 
     function scan(south: string[], southPos: number, southEnd: number, prevNorthBorder: number, nextNorthBorder: number): void {
-        util.range(southPos, southEnd).forEach(i => {
+        for (let i = southPos; i < southEnd; ++i) {
             const v = south[i];
-            if (v === undefined) return;
+            if (v === undefined) continue;
             if ((graph.node(v) as NodeLabel).dummy) {
                 const preds = graph.predecessors(v);
                 if (preds) {
@@ -118,7 +118,7 @@ function findType2Conflicts(graph: Graph<GraphLabel, NodeLabel, EdgeLabel>, laye
                     });
                 }
             }
-        });
+        }
     }
 
 
@@ -139,8 +139,11 @@ function findType2Conflicts(graph: Graph<GraphLabel, NodeLabel, EdgeLabel>, laye
                     prevNorthPos = nextNorthPos;
                 }
             }
-            scan(south, southPos, south.length, nextNorthPos, north.length);
         });
+
+        if (prevNorthPos !== -1) {
+            scan(south, southPos, south.length, prevNorthPos, north.length);
+        }
 
         return south;
     }

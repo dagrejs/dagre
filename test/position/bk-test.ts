@@ -137,6 +137,38 @@ describe("position/bk", () => {
             expect(conflicts).toEqual({});
         });
 
+        it("marks conflicts across multiple border segments including the trailing scan", () => {
+            const multi = new Graph().setGraph({}).setDefaultEdgeLabel(() => ({}));
+            // North layer: n0, b1n (border), n2, b2n (border), n4
+            multi
+                .setNode("n0", {rank: 0, order: 0, dummy: true})
+                .setNode("b1n", {rank: 0, order: 1, dummy: "border"})
+                .setNode("n2", {rank: 0, order: 2, dummy: true})
+                .setNode("b2n", {rank: 0, order: 3, dummy: "border"})
+                .setNode("n4", {rank: 0, order: 4, dummy: true})
+                // South layer: s0, b1s (border), s2, b2s (border), s4
+                .setNode("s0", {rank: 1, order: 0, dummy: true})
+                .setNode("b1s", {rank: 1, order: 1, dummy: "border"})
+                .setNode("s2", {rank: 1, order: 2, dummy: true})
+                .setNode("b2s", {rank: 1, order: 3, dummy: "border"})
+                .setNode("s4", {rank: 1, order: 4, dummy: true})
+                // Border segments
+                .setEdge("b1n", "b1s")
+                .setEdge("b2n", "b2s")
+                // Crossings: before first border, between borders, after last border
+                .setEdge("n2", "s0")
+                .setEdge("n4", "s2")
+                .setEdge("n0", "s4");
+
+            const multiLayering = buildLayerMatrix(multi);
+            const conflicts = findType2Conflicts(multi, multiLayering);
+            expect(hasConflict(conflicts, "n2", "s0")).toBe(true);
+            expect(hasConflict(conflicts, "n4", "s2")).toBe(true);
+            expect(hasConflict(conflicts, "n0", "s4")).toBe(true);
+            expect(hasConflict(conflicts, "b1n", "b1s")).toBe(false);
+            expect(hasConflict(conflicts, "b2n", "b2s")).toBe(false);
+        });
+
     });
 
     describe("hasConflict", () => {

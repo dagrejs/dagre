@@ -68,14 +68,30 @@ export default function resolveConflicts(entries: BarycenterEntry[], constraintG
         mappedEntries.set(entry.v, tmp);
     });
 
-    constraintGraph.edges().forEach(e => {
-        const entryV = mappedEntries.get(e.v);
-        const entryW = mappedEntries.get(e.w);
-        if (entryV !== undefined && entryW !== undefined) {
-            entryW.indegree++;
-            entryV.out.push(entryW);
+    if (constraintGraph.edgeCount() > 0) {
+        if (mappedEntries.size < constraintGraph.edgeCount()) {
+            mappedEntries.forEach((entryV, v) => {
+                const outEdges = constraintGraph.outEdges(v);
+                if (!outEdges) return;
+                for (let i = 0; i < outEdges.length; ++i) {
+                    const entryW = mappedEntries.get(outEdges[i]!.w);
+                    if (entryW !== undefined) {
+                        entryW.indegree++;
+                        entryV.out.push(entryW);
+                    }
+                }
+            });
+        } else {
+            constraintGraph.edges().forEach(e => {
+                const entryV = mappedEntries.get(e.v);
+                const entryW = mappedEntries.get(e.w);
+                if (entryV !== undefined && entryW !== undefined) {
+                    entryW.indegree++;
+                    entryV.out.push(entryW);
+                }
+            });
         }
-    });
+    }
 
     const sourceSet = Array.from(mappedEntries.values()).filter(entry => !entry.indegree);
 

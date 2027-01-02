@@ -1,5 +1,6 @@
 import {Graph} from "../lib/graph-lib";
 import {layout} from "../lib/layout";
+import {longestPath} from "../lib/rank/util";
 
 describe("layout", () => {
     let g: Graph;
@@ -575,6 +576,238 @@ describe("layout", () => {
             for (const siblings of [["a", "b"], ["b1", "b2"], ["x1", "x2"]]) {
                 const ordered = [...siblings].sort((v, w) => tree.node(v)[axis] - tree.node(w)[axis]);
                 expect(ordered).toEqual(siblings);
+            }
+        });
+    });
+
+    describe("deeply nested compound clusters", () => {
+        function buildNestedChain(depth: number, prefix = "c", graphAttrs: Record<string, unknown> = {}): Graph {
+            const cg = new Graph({compound: true, multigraph: true})
+                .setGraph(graphAttrs)
+                .setDefaultEdgeLabel(() => ({}));
+            for (let i = 0; i < depth; i++) {
+                const id = `${prefix}${i}`;
+                cg.setNode(id, {width: 10, height: 10});
+                if (i > 0) {
+                    cg.setParent(id, `${prefix}${i - 1}`);
+                }
+            }
+            return cg;
+        }
+
+        it("lays out 160 nested clusters without cubic blowup and preserves exact bounds", () => {
+            const depth = 160;
+            const cg = buildNestedChain(depth);
+            const t0 = performance.now();
+            layout(cg);
+            const elapsed = performance.now() - t0;
+
+            expect(elapsed).toBeLessThan(1000);
+            expect(cg.graph().width).toBe(6400);
+            expect(cg.graph().height).toBe(7960);
+
+            for (let i = 0; i < depth; i++) {
+                const n = cg.node(`c${i}`);
+                expect(Number.isFinite(n.x)).toBe(true);
+                expect(Number.isFinite(n.y)).toBe(true);
+                if (i > 0) {
+                    const parent = cg.node(`c${i - 1}`);
+                    expect(parent.width).toBeGreaterThan(n.width);
+                    expect(parent.height).toBeGreaterThan(n.height);
+                    expect(parent.x - parent.width / 2).toBeLessThanOrEqual(n.x - n.width / 2);
+                    expect(parent.x + parent.width / 2).toBeGreaterThanOrEqual(n.x + n.width / 2);
+                    expect(parent.y - parent.height / 2).toBeLessThanOrEqual(n.y - n.height / 2);
+                    expect(parent.y + parent.height / 2).toBeGreaterThanOrEqual(n.y + n.height / 2);
+                }
+            }
+        });
+
+        it("scales linearly for 500 nested clusters", () => {
+            const depth = 500;
+            const cg = buildNestedChain(depth);
+            const t0 = performance.now();
+            layout(cg);
+            const elapsed = performance.now() - t0;
+
+            expect(elapsed).toBeLessThan(1000);
+            expect(cg.graph().width).toBe(20000);
+            expect(cg.graph().height).toBe(24960);
+            expect(cg.node("c0").width).toBeGreaterThan(cg.node("c499").width);
+            expect(cg.node("c0").height).toBeGreaterThan(cg.node("c499").height);
+        });
+
+        describe.each(["TB", "BT", "LR", "RL"])("preserves wrapper spacing for rankdir = %s", rankdir => {
+            it("matches exact edgesep and ranksep increments with margins", () => {
+                const edgesep = 12;
+                const ranksep = 36;
+                const marginx = 7;
+                const marginy = 11;
+                const cg = buildNestedChain(6, "c", {rankdir, edgesep, ranksep, marginx, marginy});
+                cg.setNode("leaf", {width: 40, height: 24});
+                cg.setParent("leaf", "c5");
+                layout(cg);
+
+                const isHorizontal = rankdir === "LR" || rankdir === "RL";
+                const dw = isHorizontal ? ranksep : 2 * edgesep;
+                const dh = isHorizontal ? 2 * edgesep : ranksep;
+
+                for (let i = 0; i < 5; i++) {
+                    const outer = cg.node(`c${i}`);
+                    const inner = cg.node(`c${i + 1}`);
+                    expect(outer.width - inner.width).toBe(dw);
+                    expect(outer.height - inner.height).toBe(dh);
+                    expect(outer.x).toBe(inner.x);
+                    expect(outer.y).toBe(inner.y);
+                }
+                const root = cg.node("c0");
+                expect(cg.graph().width).toBe(root.width + 2 * marginx);
+                expect(cg.graph().height).toBe(root.height + 2 * marginy);
+            });
+        });
+
+        it("preserves inner edges, labels, cycles, self-edges, and dynamic re-layout inside deep wrappers", () => {
+            const cg = buildNestedChain(60);
+            cg.setNode("a", {width: 40, height: 20});
+            cg.setNode("b", {width: 50, height: 30});
+            cg.setParent("a", "c59");
+            cg.setParent("b", "c59");
+            cg.setEdge("a", "b", {width: 30, height: 12, labelpos: "c"});
+            cg.setEdge("b", "a");
+            cg.setEdge("a", "a");
+
+            layout(cg);
+            const firstPass = extractCoordinates(cg);
+
+            for (const e of cg.edges()) {
+                const edge = cg.edge(e);
+                expect(edge.points.length).toBeGreaterThan(0);
+                for (const p of edge.points) {
+                    expect(Number.isFinite(p.x)).toBe(true);
+                    expect(Number.isFinite(p.y)).toBe(true);
+                }
+            }
+            const ab = cg.edge("a", "b");
+            expect(Number.isFinite(ab.x)).toBe(true);
+            expect(Number.isFinite(ab.y)).toBe(true);
+
+            // Second dynamic layout should remain stable
+            layout(cg);
+            expect(extractCoordinates(cg)).toEqual(firstPass);
+        });
+
+        it("lays out side-by-side deep wrapper chains quickly without overlap", () => {
+            const cg = new Graph({compound: true, multigraph: true})
+                .setGraph({})
+                .setDefaultEdgeLabel(() => ({}));
+            for (const prefix of ["a", "b"]) {
+                for (let i = 0; i < 160; i++) {
+                    const id = `${prefix}${i}`;
+                    cg.setNode(id, {});
+                    if (i > 0) cg.setParent(id, `${prefix}${i - 1}`);
+                }
+                cg.setNode(`${prefix}_n1`, {width: 40, height: 20});
+                cg.setNode(`${prefix}_n2`, {width: 40, height: 20});
+                cg.setParent(`${prefix}_n1`, `${prefix}159`);
+                cg.setParent(`${prefix}_n2`, `${prefix}159`);
+                cg.setEdge(`${prefix}_n1`, `${prefix}_n2`);
+            }
+
+            const t0 = performance.now();
+            layout(cg);
+            const elapsed = performance.now() - t0;
+
+            expect(elapsed).toBeLessThan(1000);
+            const a0 = cg.node("a0");
+            const b0 = cg.node("b0");
+            expect(a0.rank).toBeUndefined();
+            expect(a0.order).toBeUndefined();
+            expect(b0.rank).toBeUndefined();
+            expect(b0.order).toBeUndefined();
+            expect(a0.x + a0.width / 2).toBeLessThan(b0.x - b0.width / 2);
+
+            for (const prefix of ["a", "b"]) {
+                const outer = cg.node(`${prefix}0`);
+                const leaf = cg.node(`${prefix}_n1`);
+                expect(leaf.x - leaf.width / 2).toBeGreaterThanOrEqual(outer.x - outer.width / 2);
+                expect(leaf.x + leaf.width / 2).toBeLessThanOrEqual(outer.x + outer.width / 2);
+                expect(leaf.y - leaf.height / 2).toBeGreaterThanOrEqual(outer.y - outer.height / 2);
+                expect(leaf.y + leaf.height / 2).toBeLessThanOrEqual(outer.y + outer.height / 2);
+                const edge = cg.edge(`${prefix}_n1`, `${prefix}_n2`);
+                expect(edge.points.length).toBeGreaterThan(0);
+                for (const p of edge.points) {
+                    expect(Number.isFinite(p.x)).toBe(true);
+                    expect(Number.isFinite(p.y)).toBe(true);
+                }
+            }
+
+            // Re-running layout dynamically on the same graph must stay fast and stable
+            const firstCoords = extractCoordinates(cg);
+            const firstWidth = cg.graph().width;
+            const firstHeight = cg.graph().height;
+            const t1 = performance.now();
+            layout(cg);
+            const elapsed2 = performance.now() - t1;
+            expect(elapsed2).toBeLessThan(1000);
+            expect(cg.graph().width).toBe(firstWidth);
+            expect(cg.graph().height).toBe(firstHeight);
+            expect(extractCoordinates(cg)).toEqual(firstCoords);
+        });
+
+        it("skips wrapper optimizations for custom ranker functions and preserves ranker 'none'", () => {
+            let calledWithNodes = 0;
+            const customRanker = (rankGraph: Graph) => {
+                calledWithNodes = rankGraph.nodeCount();
+                longestPath(rankGraph);
+            };
+            const cg = buildNestedChain(6, "c", {ranker: customRanker});
+            cg.setNode("a", {width: 40, height: 20});
+            cg.setNode("b", {width: 40, height: 20});
+            cg.setParent("a", "c5");
+            cg.setParent("b", "c5");
+            cg.setEdge("a", "b");
+
+            layout(cg);
+
+            // All 6 clusters kept their border nodes (not collapsed), so > 12 nodes were passed to customRanker
+            expect(calledWithNodes).toBeGreaterThan(12);
+            expect(cg.node("a").y).toBeLessThan(cg.node("b").y);
+            expect(Number.isFinite(cg.node("c0").x)).toBe(true);
+            expect(Number.isFinite(cg.node("c0").y)).toBe(true);
+
+            // Non-compound graph with ranker: "none" preserves manual ranks cleanly
+            const flat = new Graph()
+                .setGraph({ranker: "none"})
+                .setDefaultEdgeLabel(() => ({}));
+            flat.setNode("a", {width: 40, height: 20, rank: 0});
+            flat.setNode("b", {width: 40, height: 20, rank: 2});
+            flat.setEdge("a", "b");
+            layout(flat);
+            expect(flat.node("a").y).toBeLessThan(flat.node("b").y);
+        });
+
+        it("lays out deeply nested clusters with crossing edges quickly", () => {
+            const cg = buildNestedChain(40);
+            cg.setNode("inner", {width: 40, height: 20});
+            cg.setParent("inner", "c39");
+            cg.setNode("outside", {width: 40, height: 20});
+            cg.setEdge("outside", "inner");
+
+            const t0 = performance.now();
+            layout(cg);
+            const elapsed = performance.now() - t0;
+
+            expect(elapsed).toBeLessThan(1000);
+            const outer = cg.node("c0");
+            const inner = cg.node("inner");
+            expect(inner.x - inner.width / 2).toBeGreaterThanOrEqual(outer.x - outer.width / 2);
+            expect(inner.x + inner.width / 2).toBeLessThanOrEqual(outer.x + outer.width / 2);
+            expect(inner.y - inner.height / 2).toBeGreaterThanOrEqual(outer.y - outer.height / 2);
+            expect(inner.y + inner.height / 2).toBeLessThanOrEqual(outer.y + outer.height / 2);
+            const edge = cg.edge("outside", "inner");
+            expect(edge.points.length).toBeGreaterThan(0);
+            for (const p of edge.points) {
+                expect(Number.isFinite(p.x)).toBe(true);
+                expect(Number.isFinite(p.y)).toBe(true);
             }
         });
     });
