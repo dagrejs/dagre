@@ -49,6 +49,42 @@ describe("layout", () => {
         });
     });
 
+    describe("separates same-rank nodes with an empty root ID", () => {
+        ["TB", "BT", "LR", "RL"].forEach(rankdir => {
+            it(rankdir, () => {
+                // The two paths have the same source and target. Changing only the source ID
+                // to an empty string must not cause the two intermediate nodes to overlap.
+                for (const source of ["root", ""]) {
+                    const graph = new Graph().setGraph({rankdir, nodesep: 50})
+                        .setDefaultEdgeLabel(() => ({}));
+                    for (const v of [source, "b", "c", "d", "e"]) {
+                        graph.setNode(v, {width: 40, height: 20});
+                    }
+                    graph.setEdge(source, "b").setEdge("b", "c").setEdge("c", "d")
+                        .setEdge(source, "e", {weight: 2}).setEdge("e", "d");
+                    layout(graph);
+
+                    const b = graph.node("b");
+                    const e = graph.node("e");
+                    const vertical = rankdir === "TB" || rankdir === "BT";
+                    const separation = vertical ? Math.abs(b.x - e.x) : Math.abs(b.y - e.y);
+                    expect(b.rank).toBe(e.rank);
+                    expect(separation).toBeGreaterThanOrEqual(vertical ? 40 : 20);
+                    for (const v of graph.nodes()) {
+                        expect(Number.isFinite(graph.node(v).x)).toBe(true);
+                        expect(Number.isFinite(graph.node(v).y)).toBe(true);
+                    }
+                    for (const edge of graph.edges()) {
+                        for (const point of graph.edge(edge).points) {
+                            expect(Number.isFinite(point.x)).toBe(true);
+                            expect(Number.isFinite(point.y)).toBe(true);
+                        }
+                    }
+                }
+            });
+        });
+    });
+
     it("can layout two nodes connected by an edge", () => {
         g.graph().ranksep = 300;
         g.setNode("a", {width: 50, height: 100});

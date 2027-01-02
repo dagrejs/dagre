@@ -300,7 +300,7 @@ function horizontalCompaction(
         const visited = new Set<string>();
         let elem: string | undefined = stack.pop();
 
-        while (elem) {
+        while (elem !== undefined) {
             if (visited.has(elem)) {
                 setXsFunc(elem);
             } else {
